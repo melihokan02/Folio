@@ -112,7 +112,7 @@ private fun NotebookList(vm: NotebooksViewModel) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeToggle()
-                FolioIconButton(Lucide.Palette, "Kapağı ve kâğıdı özelleştir", { shell.notify("Stüdyo · Adım 9'da geliyor") })
+                FolioIconButton(Lucide.Palette, "Kapağı ve kâğıdı özelleştir", { shell.openStudio(com.okanm.folio.ui.shell.StudioTab.Cover) })
             }
         }
 
@@ -156,9 +156,9 @@ private fun NotebookList(vm: NotebooksViewModel) {
                 Modifier.width(108.dp).padding(4.dp).aspectRatio(3f / 4f),
                 "Yeni defter",
             ) {
-                vm.addNotebook()
+                // Yeni defter etkin olur; kapak ve başlığı Stüdyo'da hemen düzenlenebilir.
+                vm.addNotebook { shell.openStudio(com.okanm.folio.ui.shell.StudioTab.Cover) }
                 scopeAll = false
-                shell.notify("Yeni defter oluşturuldu")
             }
         }
 

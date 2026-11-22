@@ -57,7 +57,7 @@ fun TodayScreen(profile: Profile, vm: TodayViewModel = hiltViewModel()) {
     val c = Folio.colors
     val shell = LocalShell.current
     val s by vm.state.collectAsStateWithLifecycle()
-    val openStudio = { shell.notify("Stüdyo · Adım 9'da geliyor") }
+    val openStudio = { shell.openStudio(com.okanm.folio.ui.shell.StudioTab.Board) }
 
     Column(
         Modifier

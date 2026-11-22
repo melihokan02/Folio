@@ -32,6 +32,13 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
     var toast by mutableStateOf<ToastMessage?>(null)
         private set
 
+    /** Açık Şablon Stüdyosu bölümü (null → kapalı). */
+    var studio by mutableStateOf<StudioTab?>(null)
+
+    fun openStudio(tab: StudioTab = StudioTab.Cover) {
+        studio = tab
+    }
+
     /** Açık Hızlı Ekle sayfası (null → kapalı). */
     var quickAdd by mutableStateOf<QuickAddPreset?>(null)
 
@@ -62,6 +69,8 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
         )
     }
 }
+
+enum class StudioTab(val label: String) { Cover("Kapak"), Paper("Kâğıt"), Stickers("Çıkartma"), Board("Pano") }
 
 enum class QuickAddMode(val label: String) { Task("Görev"), Sketch("Eskiz"), Note("Ders Notu"), Doc("Belge") }
 

@@ -45,6 +45,7 @@ import com.okanm.folio.ui.screens.notebooks.NotebooksScreen
 import com.okanm.folio.ui.screens.placeholder.PlaceholderScreen
 import com.okanm.folio.ui.screens.profile.ProfileSheet
 import com.okanm.folio.ui.screens.quickadd.QuickAddSheet
+import com.okanm.folio.ui.screens.studio.StudioSheet
 import com.okanm.folio.ui.screens.showcase.ComponentsScreen
 import com.okanm.folio.ui.screens.today.TodayScreen
 import com.okanm.folio.ui.theme.Folio
@@ -188,6 +189,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     AgendaDetailSheet(shell)
     FocusTaskSheet()
     QuickAddSheet(shell)
+    StudioSheet(shell)
 
     ProfileSheet(
         visible = shell.profileOpen,
