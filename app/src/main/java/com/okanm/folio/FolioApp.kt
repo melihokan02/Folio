@@ -1,7 +1,23 @@
 package com.okanm.folio
 
 import android.app.Application
+import com.okanm.folio.data.SampleData
+import com.okanm.folio.di.AppScope
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @HiltAndroidApp
-class FolioApp : Application()
+class FolioApp : Application() {
+    @Inject lateinit var sampleData: SampleData
+
+    @Inject @AppScope
+    lateinit var appScope: CoroutineScope
+
+    override fun onCreate() {
+        super.onCreate()
+        // İlk açılışta örnek içerik (bir kez); sonra kullanıcı Profil'den silebilir.
+        appScope.launch { sampleData.seedIfNeeded() }
+    }
+}

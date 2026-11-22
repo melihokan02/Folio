@@ -112,6 +112,8 @@ fun ComponentsScreen(
                     color = c.muted,
                 )
 
+                Panel("Veri Katmanı · Room + DataStore") { DataPanel(notify) }
+
                 Panel("Logo") {
                     Logo(Modifier.align(Alignment.CenterHorizontally))
                 }

@@ -6,29 +6,30 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.okanm.folio.ui.FolioRoot
-import com.okanm.folio.ui.theme.ContentFont
 import com.okanm.folio.ui.theme.FolioTheme
 import com.okanm.folio.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        // Ayarlar okunana kadar açılış ekranında kal — tema yanıp sönmesin.
+        installSplashScreen().setKeepOnScreenCondition { vm.state.value == null }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            // Geçici durum — Adım 2'de DataStore'a taşınacak.
-            val systemDark = isSystemInDarkTheme()
-            var mode by rememberSaveable { mutableStateOfMode(if (systemDark) ThemeMode.Dark else ThemeMode.Light) }
-            var font by rememberSaveable { mutableStateOfFont(ContentFont.Serif) }
+            val settings by vm.state.collectAsStateWithLifecycle()
+            val s = settings ?: return@setContent
+            val mode = s.theme ?: if (isSystemInDarkTheme()) ThemeMode.Dark else ThemeMode.Light
 
             LaunchedEffect(mode) {
                 val style = if (mode == ThemeMode.Dark) {
@@ -39,16 +40,13 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
-            FolioTheme(mode, font) {
+            FolioTheme(mode, s.contentFont) {
                 FolioRoot(
-                    onToggleTheme = { mode = if (mode == ThemeMode.Dark) ThemeMode.Light else ThemeMode.Dark },
-                    contentFont = font,
-                    onContentFont = { font = it },
+                    onToggleTheme = { vm.setTheme(if (mode == ThemeMode.Dark) ThemeMode.Light else ThemeMode.Dark) },
+                    contentFont = s.contentFont,
+                    onContentFont = vm::setContentFont,
                 )
             }
         }
     }
 }
-
-private fun mutableStateOfMode(v: ThemeMode) = androidx.compose.runtime.mutableStateOf(v)
-private fun mutableStateOfFont(v: ContentFont) = androidx.compose.runtime.mutableStateOf(v)
