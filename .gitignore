@@ -7,3 +7,6 @@ build/
 captures/
 .DS_Store
 Figma_tasarım/node_modules/
+keystore.properties
+*.jks
+*.keystore

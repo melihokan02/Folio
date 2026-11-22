@@ -68,3 +68,20 @@ Her adımın sonunda: derleme → cihaza kurulum → birlikte kontrol → (varsa
 5. **Odak:** Ön plan servisi ile uygulama kapalıyken de devam eder; bitişte bildirim + ses.
 6. **Ad / paket:** "Folio", `com.okanm.folio`.
 7. **Giriş:** Yalnızca yerel profil (hesap yok).
+
+---
+
+## 5. Durum (22.11.2026)
+
+Tüm adımlar (0–11) tamamlandı ve bağlı cihazda (Redmi Note 11 Pro, Android 13) test edildi.
+
+Plandan bilerek ayrılanlar:
+- Renk paleti terrakota yerine "Krem Kâğıt & Mürekkep Mavisi" (kullanıcı isteği).
+- Navigation Compose yerine tek ekranlı kabuk + katmanlar (prototipin yapısına daha yakın).
+- Gecikmiş görevler Bugün listesinde "gecikti" etiketiyle görünür; ajanda haftalar arası gezinir.
+- PDF metni için PdfBox-Android eklendi (Android 13'te yerleşik metin çıkarma yok).
+
+Açık kalanlar / olası sonraki işler:
+- Hava durumu örnek veri (gerçek servis kararı bekliyor).
+- Çıkartma paketleri yalnızca eklenip kaldırılıyor; notlara çıkartma yapıştırma yok.
+- Yayın imzası için kullanıcının kendi anahtar deposu (README › Yayın imzası).

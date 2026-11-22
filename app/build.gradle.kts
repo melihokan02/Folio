@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,8 +22,25 @@ android {
         versionName = "0.1.0"
     }
 
+    // Yayın imzası: proje kökünde keystore.properties varsa onunla imzalanır (git'e girmez).
+    // Yoksa yayın sürümü yalnızca cihazda denemek için hata ayıklama anahtarıyla imzalanır.
+    val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
+    signingConfigs {
+        if (keystoreProps != null) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -72,4 +91,6 @@ dependencies {
 
     // PDF metin çıkarımı (Android 15 öncesinde yerleşik API yok); sayfa görüntüleri PdfRenderer ile.
     implementation(libs.pdfbox.android)
+
+    testImplementation(libs.junit)
 }

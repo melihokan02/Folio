@@ -65,7 +65,7 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
                     base.copy(image = DocImage(f.absolutePath, o.outWidth, o.outHeight))
                 }
-                ext == "csv" -> base.copy(sheets = listOf(DocSheet(baseName(name), parseCsv(bytes.toString(Charsets.UTF_8)))))
+                ext == "csv" -> base.copy(sheets = listOf(DocSheet(baseName(name), parseCsv(bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")))))
                 kind == DocKind.Pdf -> runCatching { base.copy(pages = parsePdf(bytes, dir)) }
                     .getOrElse { fallback("Bu PDF çözümlenemedi (şifreli ya da bozuk olabilir).") }
                 ext == "key" -> {
@@ -295,38 +295,6 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
         return sheets
     }
 
-    fun parseCsv(text: String): List<List<String>> {
-        val first = text.lineSequence().firstOrNull().orEmpty()
-        val delim = listOf(';', '\t', ',').maxBy { d -> first.count { it == d } }
-        val rows = mutableListOf<List<String>>()
-        var row = mutableListOf<String>()
-        val cell = StringBuilder()
-        var q = false
-        var i = 0
-        while (i < text.length) {
-            val ch = text[i]
-            if (q) {
-                if (ch == '"' && i + 1 < text.length && text[i + 1] == '"') { cell.append('"'); i++ }
-                else if (ch == '"') q = false
-                else cell.append(ch)
-            } else when (ch) {
-                '"' -> q = true
-                delim -> { row += cell.toString().trim(); cell.clear() }
-                '\n', '\r' -> {
-                    if (ch == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++
-                    row += cell.toString().trim(); cell.clear()
-                    rows += row; row = mutableListOf()
-                }
-                else -> cell.append(ch)
-            }
-            i++
-        }
-        if (cell.isNotEmpty() || row.isNotEmpty()) rows += row + cell.toString().trim()
-        val dense = rows.filter { r -> r.any { it.isNotEmpty() } }.take(500)
-        val width = max(1, dense.maxOfOrNull { it.size } ?: 1)
-        return dense.map { r -> (0 until width).map { r.getOrElse(it) { "" } } }
-    }
-
     /* ---------- PDF ---------- */
 
     private data class Line(val y: Float, val h: Float, var text: String)
@@ -411,4 +379,37 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
             DocPage(blocks, img)
         }
     }
+}
+
+/** CSV ayrıştırma: ayraç (; , sekme) ilk satırdan seçilir, tırnaklı alanlar desteklenir. */
+fun parseCsv(text: String): List<List<String>> {
+    val first = text.lineSequence().firstOrNull().orEmpty()
+    val delim = listOf(';', '\t', ',').maxBy { d -> first.count { it == d } }
+    val rows = mutableListOf<List<String>>()
+    var row = mutableListOf<String>()
+    val cell = StringBuilder()
+    var q = false
+    var i = 0
+    while (i < text.length) {
+        val ch = text[i]
+        if (q) {
+            if (ch == '"' && i + 1 < text.length && text[i + 1] == '"') { cell.append('"'); i++ }
+            else if (ch == '"') q = false
+            else cell.append(ch)
+        } else when (ch) {
+            '"' -> q = true
+            delim -> { row += cell.toString().trim(); cell.clear() }
+            '\n', '\r' -> {
+                if (ch == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++
+                row += cell.toString().trim(); cell.clear()
+                rows += row; row = mutableListOf()
+            }
+            else -> cell.append(ch)
+        }
+        i++
+    }
+    if (cell.isNotEmpty() || row.isNotEmpty()) rows += row + cell.toString().trim()
+    val dense = rows.filter { r -> r.any { it.isNotEmpty() } }.take(500)
+    val width = max(1, dense.maxOfOrNull { it.size } ?: 1)
+    return dense.map { r -> (0 until width).map { r.getOrElse(it) { "" } } }
 }
