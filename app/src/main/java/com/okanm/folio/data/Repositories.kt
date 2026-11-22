@@ -179,6 +179,13 @@ class FocusRepository @Inject constructor(
             time.startOf(day.plusDays(1)).toEpochMilli(),
         ).map { l -> l.map { it.toModel() } }
 
+    /** [from]–[to] (dahil) günlerindeki oturumlar — haftalık grafik için. */
+    fun sessionsBetween(from: LocalDate, to: LocalDate): Flow<List<FocusSession>> =
+        db.sessions().observeBetween(
+            time.startOf(from).toEpochMilli(),
+            time.startOf(to.plusDays(1)).toEpochMilli(),
+        ).map { l -> l.map { it.toModel() } }
+
     suspend fun record(title: String, mins: Int, taskId: String?) {
         val end = time.now()
         db.sessions().insert(

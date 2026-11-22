@@ -3,6 +3,7 @@ package com.okanm.folio
 import android.app.Application
 import com.okanm.folio.data.SampleData
 import com.okanm.folio.di.AppScope
+import com.okanm.folio.focus.FocusNotifications
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -17,6 +18,7 @@ class FolioApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        FocusNotifications.createChannels(this)
         // İlk açılışta örnek içerik (bir kez); sonra kullanıcı Profil'den silebilir.
         appScope.launch { sampleData.seedIfNeeded() }
     }

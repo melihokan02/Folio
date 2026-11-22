@@ -38,6 +38,8 @@ import com.okanm.folio.ui.components.Tab
 import com.okanm.folio.ui.components.ToastHost
 import com.okanm.folio.ui.screens.agenda.AgendaDetailSheet
 import com.okanm.folio.ui.screens.agenda.AgendaScreen
+import com.okanm.folio.ui.screens.focus.FocusScreen
+import com.okanm.folio.ui.screens.focus.FocusTaskSheet
 import com.okanm.folio.ui.screens.login.LoginScreen
 import com.okanm.folio.ui.screens.notebooks.NotebooksScreen
 import com.okanm.folio.ui.screens.placeholder.PlaceholderScreen
@@ -103,6 +105,14 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     val c = Folio.colors
     val tabs = rememberSaveableStateHolder()
 
+    // Bildirimden gelinen sekmeye geç (ör. odak bildirimi → Odak).
+    val mainVm: com.okanm.folio.MainViewModel = hiltViewModel()
+    val pendingTab by mainVm.pendingTab.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(pendingTab) {
+        if (pendingTab == "focus") shell.tab = Tab.Focus
+        mainVm.pendingTab.value = null
+    }
+
     // Geri tuşu: önce Bugün sekmesine dön, oradan uygulamadan çık.
     BackHandler(enabled = shell.tab != Tab.Today && !shell.profileOpen) {
         if (shell.tab == Tab.Notebooks && shell.openNoteId != null) shell.openNote(null) else shell.tab = Tab.Today
@@ -121,7 +131,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
                 Tab.Today -> TodayScreen(session.profile)
                 Tab.Agenda -> AgendaScreen()
                 Tab.Notebooks -> NotebooksScreen()
-                Tab.Focus -> PlaceholderScreen(tab, "Adım 8", "Pomodoro, ortam sesleri ve oturum geçmişi")
+                Tab.Focus -> FocusScreen()
                 Tab.Import -> PlaceholderScreen(tab, "Adım 10", "PDF, sunum, Word, tablo ve görsel içe aktarma")
             }
         }
@@ -176,6 +186,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     )
 
     AgendaDetailSheet(shell)
+    FocusTaskSheet()
     QuickAddSheet(shell)
 
     ProfileSheet(

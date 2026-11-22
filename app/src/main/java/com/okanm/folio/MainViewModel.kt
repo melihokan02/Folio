@@ -22,6 +22,9 @@ class MainViewModel @Inject constructor(
     val state: StateFlow<Settings?> = settings.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Bildirimden açılınca gidilecek sekme ("focus" gibi); kabuk okuyup temizler. */
+    val pendingTab = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
     fun setContentFont(font: ContentFont) = viewModelScope.launch { settings.setContentFont(font) }
 }

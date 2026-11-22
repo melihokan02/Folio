@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         // Ayarlar okunana kadar açılış ekranında kal — tema yanıp sönmesin.
         installSplashScreen().setKeepOnScreenCondition { vm.state.value == null }
         super.onCreate(savedInstanceState)
+        vm.pendingTab.value = intent?.getStringExtra(EXTRA_TAB)
         enableEdgeToEdge()
         setContent {
             val settings by vm.state.collectAsStateWithLifecycle()
@@ -56,5 +57,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        vm.pendingTab.value = intent.getStringExtra(EXTRA_TAB)
+    }
+
+    companion object {
+        const val EXTRA_TAB = "com.okanm.folio.TAB"
     }
 }
