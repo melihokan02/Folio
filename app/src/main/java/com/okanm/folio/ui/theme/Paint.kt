@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.okanm.folio.domain.model.InkColor
 import com.okanm.folio.domain.model.Kind
 import com.okanm.folio.domain.model.Paper
 import com.okanm.folio.domain.model.Priority
@@ -55,6 +56,16 @@ fun Priority.colors(): InkPair {
         Priority.Medium -> InkPair(c.ochre, c.amberInk)
         Priority.Low -> InkPair(c.sage, c.sageInk)
     }
+}
+
+/** Mürekkep renkleri temaya göre çözülür (koyu kâğıtta "ink" kemik rengine döner). */
+fun InkColor.resolve(c: FolioColors): Color = when (this) {
+    InkColor.Ink -> c.ink
+    InkColor.Accent -> c.accent
+    InkColor.Sage -> c.sage
+    InkColor.Slate -> c.slate
+    InkColor.Ochre -> c.ochre
+    InkColor.Rose -> c.rose
 }
 
 /* ---------- Gölgeler: çizgiler yapıyı taşır, yükselti yalnızca yüzen katmanlarda ---------- */
