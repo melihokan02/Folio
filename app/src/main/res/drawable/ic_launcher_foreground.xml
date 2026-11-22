@@ -1,8 +1,16 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFAF5"
-        android:pathData="M38,34h26a6,6 0,0 1,6 6v34H44a6,6 0,0 1,-6 -6z" />
-    <path android:fillColor="#C45531"
-        android:pathData="M45,44h18v3H45zM45,51h18v3H45zM45,58h12v3H45z" />
+    <!-- Logo işareti (64x64 tasarım) adaptif ikonun güvenli alanına ortalandı -->
+    <group android:translateX="22" android:translateY="22">
+        <path android:fillColor="#FFFEFC"
+            android:pathData="M20,13h19l8,8v27a3,3 0,0 1,-3 3H20a3,3 0,0 1,-3 -3V16a3,3 0,0 1,3 -3z" />
+        <path android:fillColor="#E4E0D8" android:pathData="M39,13v5.5a2.5,2.5 0,0 0,2.5 2.5H47z" />
+        <path android:strokeColor="#1D1C24" android:strokeWidth="3.2" android:strokeLineCap="round"
+            android:pathData="M26,45c1.6,-7 2.8,-15.5 6.4,-20.2 2.2,-2.9 5.6,-3 6.4,-1.2" />
+        <path android:strokeColor="#1D1C24" android:strokeWidth="3.2" android:strokeLineCap="round"
+            android:pathData="M25,33.5l11.5,-1.2" />
+        <path android:fillColor="#E0567C"
+            android:pathData="M38.9,43.5a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0" />
+    </group>
 </vector>

@@ -41,7 +41,7 @@ fun Kind.colors(): InkPair {
     return when (this) {
         Kind.Lecture -> InkPair(c.slate, c.slateInk)
         Kind.Study -> InkPair(c.sage, c.sageInk)
-        Kind.Personal -> InkPair(c.accent, c.coralInk)
+        Kind.Personal -> InkPair(c.rose, c.roseInk)
         Kind.Deadline -> InkPair(c.ochre, c.amberInk)
     }
 }
@@ -51,7 +51,7 @@ fun Kind.colors(): InkPair {
 fun Priority.colors(): InkPair {
     val c = Folio.colors
     return when (this) {
-        Priority.High -> InkPair(c.accent, c.coralInk)
+        Priority.High -> InkPair(c.rose, c.roseInk)
         Priority.Medium -> InkPair(c.ochre, c.amberInk)
         Priority.Low -> InkPair(c.sage, c.sageInk)
     }
@@ -115,7 +115,7 @@ private fun DrawScope.dp(v: Float) = v * density
 fun Modifier.paper(paper: Paper, colors: FolioColors): Modifier {
     if (paper == Paper.Blank) return this
     val dot = colors.dot
-    val margin = colors.accent.copy(alpha = 0.45f)
+    val margin = colors.rose.copy(alpha = 0.45f)
     return drawWithCache {
         val d = Density(density, fontScale)
         val brush = when (paper) {

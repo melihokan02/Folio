@@ -43,22 +43,22 @@ fun LogoMark(modifier: Modifier = Modifier, size: Dp = 64.dp) {
         val k = this.size.minDimension / 64f
         scale(k, k, Offset.Zero) {
             drawRoundRect(
-                Brush.linearGradient(listOf(Color(0xFFD06A45), Color(0xFF9E3F21)), Offset.Zero, Offset(64f, 64f)),
+                Brush.linearGradient(listOf(Color(0xFF6A70EC), Color(0xFF353AB0)), Offset.Zero, Offset(64f, 64f)),
                 size = Size(64f, 64f),
                 cornerRadius = CornerRadius(18f),
             )
             rotate(-9f, Offset(32f, 32f)) {
                 drawRoundRect(Color.White.copy(alpha = 0.28f), Offset(17f, 12f), Size(30f, 40f), CornerRadius(5f))
             }
-            drawPath(PagePath, Color(0xFFFBF8F1))
-            drawPath(FoldPath, Color(0xFFE2DDD2))
+            drawPath(PagePath, Color(0xFFFFFEFC))
+            drawPath(FoldPath, Color(0xFFE4E0D8))
             for (y in 0 until 4) for (x in 0 until 3) {
-                drawCircle(Color(0xFFD3CCBE), 0.9f, Offset(22f + x * 7, 24f + y * 7))
+                drawCircle(Color(0xFFD7D2C9), 0.9f, Offset(22f + x * 7, 24f + y * 7))
             }
             val ink = Stroke(3.2f, cap = StrokeCap.Round)
-            drawPath(FStem, Color(0xFF191816), style = ink)
-            drawPath(FBar, Color(0xFF191816), style = ink)
-            drawCircle(Color(0xFFC45531), 3.6f, Offset(42.5f, 43.5f))
+            drawPath(FStem, Color(0xFF1D1C24), style = ink)
+            drawPath(FBar, Color(0xFF1D1C24), style = ink)
+            drawCircle(Color(0xFFE0567C), 3.6f, Offset(42.5f, 43.5f))
         }
     }
 }

@@ -4,8 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Folio renk tokenları — prototipteki `index.css` değişkenlerinin birebir karşılığı.
- * Açık · "Warm Linen & Terracotta"   Koyu · "Obsidian Studio & Warm Clay"
+ * Folio renk tokenları.
+ * Açık · "Krem Kâğıt & Mürekkep Mavisi"   Koyu · "Gece Atölyesi"
+ *
+ * Prototipin terrakota paletinden daha çağdaş bir dağılıma geçildi:
+ * nötr, hafif sıcak kâğıt zemin + tek güçlü vurgu (ultramarin mürekkep) +
+ * dört net kategori rengi (deniz yeşili, safran, lavanta, gül).
+ * Alan adları (sage, ochre, slate) prototiple eşleşsin diye korunuyor.
  */
 @Immutable
 data class FolioColors(
@@ -25,7 +30,8 @@ data class FolioColors(
     val amberInk: Color,
     val slate: Color,
     val slateInk: Color,
-    val coralInk: Color,
+    val rose: Color,
+    val roseInk: Color,
     val canvas: Color,
     val dot: Color,
     val sh1: Color,
@@ -37,49 +43,51 @@ data class FolioColors(
 
 val LightColors = FolioColors(
     isDark = false,
-    bg = Color(0xFFF4F1EA),
-    surface = Color(0xFFFCFBF8),
-    sunken = Color(0xFFEBE6DC),
-    line = Color(0xFFE2DDD2),
-    ink = Color(0xFF191816),
-    muted = Color(0xFF6E6A61),
-    accent = Color(0xFFC45531),
-    accentInk = Color(0xFFA8441F),
-    onAccent = Color(0xFFFFFAF5),
-    sage = Color(0xFF2E5A44),
-    sageInk = Color(0xFF2E5A44),
-    ochre = Color(0xFFB58228),
-    amberInk = Color(0xFF85601A),
-    slate = Color(0xFF3D5E70),
-    slateInk = Color(0xFF3D5E70),
-    coralInk = Color(0xFFA8441F),
-    canvas = Color(0xFFF4F1EA),
-    dot = Color(0xFFD3CCBE),
-    sh1 = Color(0x0A281E0F),
-    sh2 = Color(0x0F281E0F),
-    sh3 = Color(0x29281E0F),
+    bg = Color(0xFFF6F4F0),
+    surface = Color(0xFFFFFEFC),
+    sunken = Color(0xFFEEEBE5),
+    line = Color(0xFFE4E0D8),
+    ink = Color(0xFF1D1C24),
+    muted = Color(0xFF6E6B76),
+    accent = Color(0xFF4C52D9),
+    accentInk = Color(0xFF3B40BE),
+    onAccent = Color(0xFFFFFFFF),
+    sage = Color(0xFF1E8C72),
+    sageInk = Color(0xFF16725C),
+    ochre = Color(0xFFE3A32A),
+    amberInk = Color(0xFF8F6209),
+    slate = Color(0xFF8B67D6),
+    slateInk = Color(0xFF6A47B8),
+    rose = Color(0xFFE0567C),
+    roseInk = Color(0xFFBE3A60),
+    canvas = Color(0xFFF6F4F0),
+    dot = Color(0xFFD7D2C9),
+    sh1 = Color(0x0A1E1C32),
+    sh2 = Color(0x0F1E1C32),
+    sh3 = Color(0x2E1E1C32),
 )
 
 val DarkColors = FolioColors(
     isDark = true,
-    bg = Color(0xFF111110),
-    surface = Color(0xFF1A1917),
-    sunken = Color(0xFF24221F),
-    line = Color(0xFF2C2A26),
-    ink = Color(0xFFF2EFE9),
-    muted = Color(0xFF8F8A80),
-    accent = Color(0xFFE07653),
-    accentInk = Color(0xFFE98A6A),
-    onAccent = Color(0xFF1A1917),
-    sage = Color(0xFF6BA386),
-    sageInk = Color(0xFF7FB497),
-    ochre = Color(0xFFD4A349),
-    amberInk = Color(0xFFD9AD5C),
-    slate = Color(0xFF6D94AB),
-    slateInk = Color(0xFF82A6BB),
-    coralInk = Color(0xFFE98A6A),
-    canvas = Color(0xFF111110),
-    dot = Color(0xFF35322D),
+    bg = Color(0xFF111116),
+    surface = Color(0xFF19191F),
+    sunken = Color(0xFF22222A),
+    line = Color(0xFF2B2B35),
+    ink = Color(0xFFEEEDF3),
+    muted = Color(0xFF8F8D9B),
+    accent = Color(0xFF8D92FA),
+    accentInk = Color(0xFFA5A9FC),
+    onAccent = Color(0xFF121218),
+    sage = Color(0xFF4CC3A2),
+    sageInk = Color(0xFF6BD3B5),
+    ochre = Color(0xFFF2BC4E),
+    amberInk = Color(0xFFF5CA6E),
+    slate = Color(0xFFB597F2),
+    slateInk = Color(0xFFC6AEF6),
+    rose = Color(0xFFF37C9C),
+    roseInk = Color(0xFFF797AF),
+    canvas = Color(0xFF111116),
+    dot = Color(0xFF35353F),
     sh1 = Color(0x40000000),
     sh2 = Color(0x4D000000),
     sh3 = Color(0x8C000000),

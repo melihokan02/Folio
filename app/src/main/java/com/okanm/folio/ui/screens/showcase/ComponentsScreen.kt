@@ -281,6 +281,8 @@ private fun Tokens() {
         Triple("sage", LightColors.sage, DarkColors.sage),
         Triple("ochre", LightColors.ochre, DarkColors.ochre),
         Triple("slate", LightColors.slate, DarkColors.slate),
+        Triple("rose", LightColors.rose, DarkColors.rose),
+        Triple("accentInk", LightColors.accentInk, DarkColors.accentInk),
     )
     FlowRow(
         Modifier.fillMaxWidth(),
@@ -321,7 +323,7 @@ private fun Typography() {
         Text("13:30 – 15:30 · JetBrains Mono", style = Folio.type.mono, color = c.muted)
         HandNote("bugün 3 görev seni bekliyor")
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(Color(0xFFB58228)))
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(c.ochre))
             Text("  Nunito · Yumuşak", fontFamily = FolioFonts.Soft, fontSize = 15.sp, color = c.ink)
         }
     }

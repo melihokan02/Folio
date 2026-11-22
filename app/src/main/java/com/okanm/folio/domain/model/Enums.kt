@@ -25,9 +25,9 @@ enum class Paper(val label: String) {
 
 /** Defter kapağı. */
 enum class CoverVariant(val label: String, val texture: String) {
-    Linen("Arduvaz Keten", "Keten doku"),
+    Linen("Gül Kurusu", "Keten doku"),
     Kraft("Okra Kraft", "Geri dönüşüm kâğıt"),
     Sage("Botanik Yeşil", "Noktalı baskı"),
-    Coral("Terrakota", "Çizgili kumaş"),
+    Indigo("Ultramarin", "Çizgili kumaş"),
     Charcoal("Obsidyen", "Mat deri"),
 }

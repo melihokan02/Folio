@@ -1,5 +1,5 @@
 <resources>
-    <color name="folio_bg">#F4F1EA</color>
-    <color name="folio_accent">#C45531</color>
-    <color name="folio_on_accent">#FFFAF5</color>
+    <color name="folio_bg">#F6F4F0</color>
+    <color name="folio_accent">#4C52D9</color>
+    <color name="folio_on_accent">#FFFFFF</color>
 </resources>

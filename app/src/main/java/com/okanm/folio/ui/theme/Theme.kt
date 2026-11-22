@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 enum class ThemeMode(val label: String) {
-    Light("Sıcak Kâğıt"),
-    Dark("Kömür Mürekkep"),
+    Light("Krem Kâğıt"),
+    Dark("Gece Atölyesi"),
 }
 
 private val LocalFolioColors = staticCompositionLocalOf { LightColors }
@@ -58,7 +58,7 @@ private fun animated(t: FolioColors): FolioColors = FolioColors(
     ink = anim(t.ink), muted = anim(t.muted), accent = anim(t.accent), accentInk = anim(t.accentInk),
     onAccent = anim(t.onAccent), sage = anim(t.sage), sageInk = anim(t.sageInk), ochre = anim(t.ochre),
     amberInk = anim(t.amberInk), slate = anim(t.slate), slateInk = anim(t.slateInk),
-    coralInk = anim(t.coralInk), canvas = anim(t.canvas), dot = anim(t.dot),
+    rose = anim(t.rose), roseInk = anim(t.roseInk), canvas = anim(t.canvas), dot = anim(t.dot),
     sh1 = t.sh1, sh2 = t.sh2, sh3 = t.sh3,
 )
 

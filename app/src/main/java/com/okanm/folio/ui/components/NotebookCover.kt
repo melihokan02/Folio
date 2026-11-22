@@ -47,7 +47,7 @@ private val Paper = Color(0xFFFBF8F1)
 /** Kapak dokusu: CSS'teki tekrarlı gradyanların döşeme karşılıkları + 160° ana gradyan. */
 private fun coverBrushes(v: CoverVariant, size: Size, d: Density): List<Brush> = when (v) {
     CoverVariant.Linen -> listOf(
-        cssLinearGradient(160f, size, Color(0xFF4E7183), Color(0xFF2C4553)),
+        cssLinearGradient(160f, size, Color(0xFFB66A80), Color(0xFF7A3B50)),
         tileBrush(d, Size(3f, 3f)) {
             drawRect(Color.White.copy(alpha = 0.05f), size = Size(this.size.width, density))
             drawRect(Color.Black.copy(alpha = 0.08f), size = Size(density, this.size.height))
@@ -68,8 +68,8 @@ private fun coverBrushes(v: CoverVariant, size: Size, d: Density): List<Brush> =
             drawCircle(Color.White.copy(alpha = 0.16f), radius = 1.2f * density, center = Offset(6f * density, 6f * density))
         },
     )
-    CoverVariant.Coral -> listOf(
-        cssLinearGradient(160f, size, Color(0xFFCB6440), Color(0xFF93391D)),
+    CoverVariant.Indigo -> listOf(
+        cssLinearGradient(160f, size, Color(0xFF5F65E2), Color(0xFF2E3290)),
         // 135° şeritler: 6px dolu, 6px boş; döşeme köşegen boyunca tekrar eder.
         tileBrush(d, Size(16.97f, 16.97f)) {
             val w = this.size.width
@@ -137,7 +137,7 @@ fun NotebookCover(
                     .size(w * 0.24f)
                     .rotate(12f)
                     .clip(CircleShape)
-                    .background(Color(0xFFB58228))
+                    .background(Color(0xFFE3A32A))
                     .border(2.dp, Paper, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
