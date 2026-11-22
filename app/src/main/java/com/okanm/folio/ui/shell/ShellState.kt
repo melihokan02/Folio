@@ -24,6 +24,16 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
     var toast by mutableStateOf<ToastMessage?>(null)
         private set
 
+    /** Açık Hızlı Ekle sayfası (null → kapalı). */
+    var quickAdd by mutableStateOf<QuickAddPreset?>(null)
+
+    /** Hızlı Ekle → Belge ile seçilip İçe Aktar sekmesine devredilen dosya. */
+    var incomingDoc by mutableStateOf<android.net.Uri?>(null)
+
+    fun openQuickAdd(preset: QuickAddPreset) {
+        quickAdd = preset
+    }
+
     fun notify(text: String) {
         toast = ToastMessage(System.nanoTime(), text)
     }
@@ -39,6 +49,15 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
         )
     }
 }
+
+enum class QuickAddMode(val label: String) { Task("Görev"), Sketch("Eskiz"), Note("Ders Notu"), Doc("Belge") }
+
+/** Hızlı Ekle'nin hangi sekmeyle ve (Ajanda'dan açıldıysa) hangi gün/saatle açılacağı. */
+data class QuickAddPreset(
+    val mode: QuickAddMode,
+    val date: java.time.LocalDate? = null,
+    val startMin: Int? = null,
+)
 
 @Composable
 fun rememberShellState(): ShellState =

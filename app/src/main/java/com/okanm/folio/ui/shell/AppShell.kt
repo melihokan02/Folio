@@ -39,6 +39,7 @@ import com.okanm.folio.ui.components.ToastHost
 import com.okanm.folio.ui.screens.login.LoginScreen
 import com.okanm.folio.ui.screens.placeholder.PlaceholderScreen
 import com.okanm.folio.ui.screens.profile.ProfileSheet
+import com.okanm.folio.ui.screens.quickadd.QuickAddSheet
 import com.okanm.folio.ui.screens.showcase.ComponentsScreen
 import com.okanm.folio.ui.screens.today.TodayScreen
 import com.okanm.folio.ui.theme.Folio
@@ -152,10 +153,14 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
         enter = scaleIn(tween(200)) + fadeIn(tween(200)),
         exit = scaleOut(tween(150)) + fadeOut(tween(150)),
     ) {
-        Fab(onClick = { shell.notify("Hızlı Ekle · Adım 5'te geliyor") })
+        Fab(onClick = {
+            shell.openQuickAdd(QuickAddPreset(if (shell.tab == Tab.Notebooks) QuickAddMode.Note else QuickAddMode.Task))
+        })
     }
 
     BottomNav(shell.tab, { shell.tab = it }, Modifier.align(Alignment.BottomCenter))
+
+    QuickAddSheet(shell)
 
     ProfileSheet(
         visible = shell.profileOpen,

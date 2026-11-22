@@ -58,7 +58,6 @@ fun TodayScreen(profile: Profile, vm: TodayViewModel = hiltViewModel()) {
     val shell = LocalShell.current
     val s by vm.state.collectAsStateWithLifecycle()
     val openStudio = { shell.notify("Stüdyo · Adım 9'da geliyor") }
-    val openQuickAdd = { shell.notify("Hızlı Ekle · Adım 5'te geliyor") }
 
     Column(
         Modifier
@@ -199,7 +198,7 @@ private fun Widget(id: WidgetId, s: TodayState, profile: Profile, vm: TodayViewM
         WidgetId.Tasks -> TasksWidget(
             s.tasks, s.today, vm::toggleTask,
             onAgenda = { shell.tab = Tab.Agenda },
-            onAdd = { shell.notify("Hızlı Ekle · Adım 5'te geliyor") },
+            onAdd = { shell.openQuickAdd(com.okanm.folio.ui.shell.QuickAddPreset(com.okanm.folio.ui.shell.QuickAddMode.Task)) },
             modifier = modifier,
         )
         WidgetId.Habits -> HabitsWidget(s.habits, s.week, s.today, s.checks, vm::toggleHabit, modifier)
