@@ -75,6 +75,19 @@ fun smooth(pts: List<Offset>): String {
     return sb.append(" L${f(last.x)} ${f(last.y)}").toString()
 }
 
+/** Başlangıcını hafifçe aşan el çizimi halka (bir kelimeyi kalemle daire içine almak gibi). */
+fun wobblyEllipse(cx: Float, cy: Float, rx: Float, ry: Float, seed: Int = 1, jitter: Float = 0.05f): String {
+    val n = 26
+    val start = rnd(0, seed) * Math.PI.toFloat() * 2
+    val sweep = Math.PI.toFloat() * 2 + 0.5f
+    val pts = (0..n).map { i ->
+        val a = start + sweep * i / n
+        val k = 1 + (rnd(i, seed) - 0.5f) * jitter * 2 + (i / n.toFloat()) * 0.06f
+        Offset(cx + cos(a) * rx * k, cy + sin(a) * ry * k)
+    }
+    return smooth(pts)
+}
+
 fun wobblyLine(x1: Float, y1: Float, x2: Float, y2: Float, seed: Int = 1, bend: Float = 0f): String {
     val n = 8
     val dx = x2 - x1

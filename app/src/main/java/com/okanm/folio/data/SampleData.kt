@@ -101,7 +101,7 @@ class SampleData @Inject constructor(
                     b(BlockType.Bullet, "İzole bir sistemde ΔS ≥ 0 — süreçler kendiliğinden bu yönde ilerler."),
                     b(BlockType.Bullet, "Tersinir süreç için: dS = δQ / T"),
                     b(BlockType.Callout, "Carnot verimi vizede kesin çıkacak: η = 1 − Tc / Th", tone = "ochre", label = "Hoca vurguladı"),
-                    b(BlockType.Figure, figure = "pv"),
+                    b(BlockType.Figure, figure = "mindmap"),
                     b(BlockType.H2, "Carnot Çevrimi"),
                     b(BlockType.Bullet, "İzotermal genleşme — sıcak kaynaktan Qh alınır."),
                     b(BlockType.Bullet, "Adyabatik genleşme — sıcaklık Th → Tc düşer."),

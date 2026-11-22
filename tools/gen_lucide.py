@@ -1,5 +1,6 @@
 """Lucide SVG ikonlarını Kotlin path listelerine çevirir.
-Kullanım: python tools/gen_lucide.py <svg_klasörü> <çıktı.kt>"""
+Kullanım: python tools/gen_lucide.py tools/lucide app/src/main/java/com/okanm/folio/ui/icons/Lucide.kt
+Yeni ikon: lucide.dev/icons adresindeki SVG dosyasını tools/lucide/ içine koyup betiği çalıştır."""
 import sys, os, re
 import xml.etree.ElementTree as ET
 

@@ -39,6 +39,7 @@ import com.okanm.folio.ui.components.ToastHost
 import com.okanm.folio.ui.screens.agenda.AgendaDetailSheet
 import com.okanm.folio.ui.screens.agenda.AgendaScreen
 import com.okanm.folio.ui.screens.login.LoginScreen
+import com.okanm.folio.ui.screens.notebooks.NotebooksScreen
 import com.okanm.folio.ui.screens.placeholder.PlaceholderScreen
 import com.okanm.folio.ui.screens.profile.ProfileSheet
 import com.okanm.folio.ui.screens.quickadd.QuickAddSheet
@@ -103,7 +104,9 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     val tabs = rememberSaveableStateHolder()
 
     // Geri tuşu: önce Bugün sekmesine dön, oradan uygulamadan çık.
-    BackHandler(enabled = shell.tab != Tab.Today && !shell.profileOpen) { shell.tab = Tab.Today }
+    BackHandler(enabled = shell.tab != Tab.Today && !shell.profileOpen) {
+        if (shell.tab == Tab.Notebooks && shell.openNoteId != null) shell.openNote(null) else shell.tab = Tab.Today
+    }
 
     if (shell.showcase) {
         BackHandler { shell.showcase = false }
@@ -117,7 +120,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
             when (tab) {
                 Tab.Today -> TodayScreen(session.profile)
                 Tab.Agenda -> AgendaScreen()
-                Tab.Notebooks -> PlaceholderScreen(tab, "Adım 7", "Defterler, kapaklar ve not editörü")
+                Tab.Notebooks -> NotebooksScreen()
                 Tab.Focus -> PlaceholderScreen(tab, "Adım 8", "Pomodoro, ortam sesleri ve oturum geçmişi")
                 Tab.Import -> PlaceholderScreen(tab, "Adım 10", "PDF, sunum, Word, tablo ve görsel içe aktarma")
             }
@@ -133,8 +136,10 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
             .background(Brush.verticalGradient(listOf(c.bg, c.bg.copy(alpha = 0.92f)))),
     )
 
+    val editingNote = shell.tab == Tab.Notebooks && shell.openNoteId != null
+
     // Altta gezinmenin üstünde yumuşak geçiş (Ajanda kendi çekmecesini kullanır).
-    if (shell.tab != Tab.Agenda) {
+    if (shell.tab != Tab.Agenda && !editingNote) {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             Box(
                 Modifier
@@ -145,7 +150,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
         }
     }
 
-    val showFab = shell.tab == Tab.Today || shell.tab == Tab.Notebooks
+    val showFab = (shell.tab == Tab.Today || shell.tab == Tab.Notebooks) && !editingNote
     AnimatedVisibility(
         showFab,
         modifier = Modifier
@@ -160,7 +165,15 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
         })
     }
 
-    BottomNav(shell.tab, { shell.tab = it }, Modifier.align(Alignment.BottomCenter))
+    BottomNav(
+        shell.tab,
+        {
+            // Defterler'deyken tekrar dokunmak açık notu kapatıp listeye döner.
+            if (it == Tab.Notebooks && shell.tab == Tab.Notebooks) shell.openNote(null)
+            shell.tab = it
+        },
+        Modifier.align(Alignment.BottomCenter),
+    )
 
     AgendaDetailSheet(shell)
     QuickAddSheet(shell)

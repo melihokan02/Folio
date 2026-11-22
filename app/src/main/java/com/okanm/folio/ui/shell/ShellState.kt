@@ -16,11 +16,19 @@ import com.okanm.folio.ui.components.ToastMessage
  * Kalıcı veriler ViewModel/repository'lerde; bu sınıf sadece "hangi ekran açık" bilgisini tutar.
  */
 @Stable
-class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showcase: Boolean) {
+class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showcase: Boolean, openNoteId: String? = null) {
     var tab by mutableStateOf(tab)
     var profileOpen by mutableStateOf(profileOpen)
     var editingProfile by mutableStateOf(editingProfile)
     var showcase by mutableStateOf(showcase)
+
+    /** Defterler sekmesinde düzenleyicide açık not (null → defter listesi). */
+    var openNoteId by mutableStateOf(openNoteId)
+
+    fun openNote(id: String?) {
+        openNoteId = id
+        if (id != null) tab = Tab.Notebooks
+    }
     var toast by mutableStateOf<ToastMessage?>(null)
         private set
 
@@ -44,8 +52,13 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
 
     companion object {
         val Saver = Saver<ShellState, List<Any>>(
-            save = { listOf(it.tab.ordinal, it.profileOpen, it.editingProfile, it.showcase) },
-            restore = { ShellState(Tab.entries[it[0] as Int], it[1] as Boolean, it[2] as Boolean, it[3] as Boolean) },
+            save = { listOf(it.tab.ordinal, it.profileOpen, it.editingProfile, it.showcase, it.openNoteId ?: "") },
+            restore = {
+                ShellState(
+                    Tab.entries[it[0] as Int], it[1] as Boolean, it[2] as Boolean, it[3] as Boolean,
+                    (it[4] as String).ifEmpty { null },
+                )
+            },
         )
     }
 }

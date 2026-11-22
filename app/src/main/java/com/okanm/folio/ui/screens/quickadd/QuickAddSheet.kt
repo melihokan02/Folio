@@ -153,9 +153,9 @@ fun BoxScope.QuickAddSheet(shell: ShellState, vm: QuickAddViewModel = hiltViewMo
                     shell.tab = Tab.Today
                     shell.notify("Eskiz Bugün panosuna sabitlendi")
                 }
-                QuickAddMode.Note -> NoteForm(vm) {
+                QuickAddMode.Note -> NoteForm(vm) { id ->
                     close()
-                    shell.tab = Tab.Notebooks
+                    shell.openNote(id)
                     shell.notify("Ders notu oluşturuldu")
                 }
                 QuickAddMode.Doc -> DocForm { uri ->
@@ -459,7 +459,7 @@ private fun SketchForm(vm: QuickAddViewModel, onDone: () -> Unit) {
 /* ---------- Ders notu ---------- */
 
 @Composable
-private fun NoteForm(vm: QuickAddViewModel, onDone: () -> Unit) {
+private fun NoteForm(vm: QuickAddViewModel, onDone: (String) -> Unit) {
     val c = Folio.colors
     val choice by vm.notebookChoice.collectAsStateWithLifecycle()
     var title by rememberSaveable { mutableStateOf("") }
@@ -532,8 +532,8 @@ private fun NoteForm(vm: QuickAddViewModel, onDone: () -> Unit) {
         )
     }
     PrimaryButton(
-        "Notu oluştur",
-        { vm.createNote(nb?.id, title, selPaper, first) { onDone() } },
+        "Notu oluştur ve aç",
+        { vm.createNote(nb?.id, title, selPaper, first) { onDone(it) } },
         Modifier.padding(top = 24.dp),
     )
 }
