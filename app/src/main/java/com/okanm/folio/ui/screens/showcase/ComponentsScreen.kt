@@ -76,12 +76,11 @@ import com.okanm.folio.ui.theme.paper
  * Tasarım sistemini cihazda doğrulamak için; uygulama kabuğu gelince geliştirici menüsüne taşınacak.
  */
 @Composable
-fun ComponentsScreen(
-    onToggleTheme: () -> Unit,
-    contentFont: ContentFont,
-    onContentFont: (ContentFont) -> Unit,
-) {
+fun ComponentsScreen(onClose: () -> Unit) {
     val c = Folio.colors
+    val actions = com.okanm.folio.ui.components.LocalAppActions.current
+    val contentFont = Folio.contentFont
+    val onContentFont = actions.setContentFont
     var tab by remember { mutableStateOf(Tab.Today) }
     var sheet by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<ToastMessage?>(null) }
@@ -103,7 +102,9 @@ fun ComponentsScreen(
                         Eyebrow("Frame · Components")
                         Text("Bileşen Kütüphanesi", style = Folio.type.display, color = c.ink)
                     }
-                    ThemeToggle(onToggleTheme)
+                    ThemeToggle()
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    FolioIconButton(Lucide.X, "Vitrini kapat", onClose)
                 }
                 Text(
                     "Tüm ekranlar bu parçalardan kurulur. Her bileşen tema tokenlarına bağlıdır; " +

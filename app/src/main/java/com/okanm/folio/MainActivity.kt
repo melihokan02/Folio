@@ -8,11 +8,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.okanm.folio.ui.FolioRoot
+import com.okanm.folio.ui.components.AppActions
+import com.okanm.folio.ui.components.LocalAppActions
 import com.okanm.folio.ui.theme.FolioTheme
 import com.okanm.folio.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -40,12 +44,16 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
-            FolioTheme(mode, s.contentFont) {
-                FolioRoot(
-                    onToggleTheme = { vm.setTheme(if (mode == ThemeMode.Dark) ThemeMode.Light else ThemeMode.Dark) },
-                    contentFont = s.contentFont,
-                    onContentFont = vm::setContentFont,
+            val actions = remember(mode) {
+                AppActions(
+                    toggleTheme = { vm.setTheme(if (mode == ThemeMode.Dark) ThemeMode.Light else ThemeMode.Dark) },
+                    setContentFont = { vm.setContentFont(it) },
                 )
+            }
+            FolioTheme(mode, s.contentFont) {
+                CompositionLocalProvider(LocalAppActions provides actions) {
+                    FolioRoot()
+                }
             }
         }
     }

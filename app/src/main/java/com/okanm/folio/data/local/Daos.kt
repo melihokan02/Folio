@@ -32,6 +32,15 @@ interface TaskDao {
 
     @Query("SELECT COUNT(*) FROM tasks")
     fun observeCount(): Flow<Int>
+
+    /** Tüm tablolardaki örnek kayıt sayısı (Profil'deki "örnek verileri sil" için). */
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM tasks WHERE isSample = 1) + (SELECT COUNT(*) FROM events WHERE isSample = 1)" +
+            " + (SELECT COUNT(*) FROM notebooks WHERE isSample = 1) + (SELECT COUNT(*) FROM notes WHERE isSample = 1)" +
+            " + (SELECT COUNT(*) FROM sketches WHERE isSample = 1) + (SELECT COUNT(*) FROM sessions WHERE isSample = 1)" +
+            " + (SELECT COUNT(*) FROM habits WHERE isSample = 1)",
+    )
+    fun observeSampleTotal(): Flow<Int>
 }
 
 @Dao

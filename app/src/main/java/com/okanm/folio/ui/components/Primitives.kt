@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -377,7 +378,7 @@ fun Fab(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "Hı
 
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
-    Box(modifier.height(1.dp).background(Folio.colors.line))
+    Box(modifier.fillMaxWidth().height(1.dp).background(Folio.colors.line))
 }
 
 /** Döndürülmüş el yazısı satırı (prototipteki `-rotate-1 font-hand`). */
