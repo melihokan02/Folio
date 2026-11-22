@@ -45,6 +45,9 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
     /** Hızlı Ekle → Belge ile seçilip İçe Aktar sekmesine devredilen dosya. */
     var incomingDoc by mutableStateOf<android.net.Uri?>(null)
 
+    /** Hızlı Ekle → Belge'de seçilen örnek dosyanın kimliği. */
+    var incomingSample by mutableStateOf<String?>(null)
+
     fun openQuickAdd(preset: QuickAddPreset) {
         quickAdd = preset
     }

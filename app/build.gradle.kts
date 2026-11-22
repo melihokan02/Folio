@@ -69,4 +69,7 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    // PDF metin çıkarımı (Android 15 öncesinde yerleşik API yok); sayfa görüntüleri PdfRenderer ile.
+    implementation(libs.pdfbox.android)
 }

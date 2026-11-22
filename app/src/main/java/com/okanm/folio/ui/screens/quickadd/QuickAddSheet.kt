@@ -158,12 +158,18 @@ fun BoxScope.QuickAddSheet(shell: ShellState, vm: QuickAddViewModel = hiltViewMo
                     shell.openNote(id)
                     shell.notify("Ders notu oluşturuldu")
                 }
-                QuickAddMode.Doc -> DocForm { uri ->
-                    close()
-                    shell.incomingDoc = uri
-                    shell.tab = Tab.Import
-                    shell.notify("Belge seçildi · içe aktarma Adım 10'da")
-                }
+                QuickAddMode.Doc -> DocForm(
+                    onPicked = { uri ->
+                        close()
+                        shell.incomingDoc = uri
+                        shell.tab = Tab.Import
+                    },
+                    onSample = { id ->
+                        close()
+                        shell.incomingSample = id
+                        shell.tab = Tab.Import
+                    },
+                )
             }
         }
     }
@@ -540,17 +546,9 @@ private fun NoteForm(vm: QuickAddViewModel, onDone: (String) -> Unit) {
 
 /* ---------- Belge ---------- */
 
-private val DocMimes = arrayOf(
-    "application/pdf",
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "text/csv", "text/comma-separated-values", "application/x-iwork-keynote-sffkey",
-    "image/*",
-)
 
 @Composable
-private fun DocForm(onPicked: (Uri) -> Unit) {
+private fun DocForm(onPicked: (Uri) -> Unit, onSample: (String) -> Unit) {
     val c = Folio.colors
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onPicked(uri)
@@ -570,7 +568,7 @@ private fun DocForm(onPicked: (Uri) -> Unit) {
                     ),
                 )
             }
-            .pressable({ launcher.launch(DocMimes) }, 0.98f)
+            .pressable({ launcher.launch(com.okanm.folio.ui.docs.DocMimes) }, 0.98f)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -586,8 +584,8 @@ private fun DocForm(onPicked: (Uri) -> Unit) {
             )
         }
     }
-    Text(
-        "Örnek dosyalar ve belgenin okunup nota dönüştürülmesi Adım 10'da (İçe Aktar) gelecek.",
-        Modifier.padding(top = 16.dp), fontSize = 12.sp, lineHeight = 16.sp, fontFamily = FolioFonts.Sans, color = c.muted,
-    )
+    Text("Örnek Dosyalarla Dene", Modifier.padding(top = 20.dp, bottom = 8.dp), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.muted)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.okanm.folio.docs.SampleDocs.forEach { d -> com.okanm.folio.ui.docs.SampleRow(d) { onSample(d.id) } }
+    }
 }

@@ -36,6 +36,8 @@ import com.okanm.folio.ui.components.BottomNav
 import com.okanm.folio.ui.components.Fab
 import com.okanm.folio.ui.components.Tab
 import com.okanm.folio.ui.components.ToastHost
+import com.okanm.folio.ui.docs.ImportOverlays
+import com.okanm.folio.ui.docs.ImportScreen
 import com.okanm.folio.ui.screens.agenda.AgendaDetailSheet
 import com.okanm.folio.ui.screens.agenda.AgendaScreen
 import com.okanm.folio.ui.screens.focus.FocusScreen
@@ -133,7 +135,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
                 Tab.Agenda -> AgendaScreen()
                 Tab.Notebooks -> NotebooksScreen()
                 Tab.Focus -> FocusScreen()
-                Tab.Import -> PlaceholderScreen(tab, "Adım 10", "PDF, sunum, Word, tablo ve görsel içe aktarma")
+                Tab.Import -> ImportScreen()
             }
         }
     }
@@ -190,6 +192,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     FocusTaskSheet()
     QuickAddSheet(shell)
     StudioSheet(shell)
+    ImportOverlays(shell)
 
     ProfileSheet(
         visible = shell.profileOpen,

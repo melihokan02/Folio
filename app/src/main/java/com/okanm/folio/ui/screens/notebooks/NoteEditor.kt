@@ -589,8 +589,14 @@ private fun Block(b: NoteBlock, h2n: Int, field: Modifier, onText: (String) -> U
                     MindMap()
                     Text("Şekil 1 · kalemle çizildi", Modifier.padding(top = 8.dp), style = Folio.type.mono.copy(fontSize = 10.sp), color = c.muted)
                 }
+            } else if (com.okanm.folio.ui.docs.isKnownFigure(b.figure)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface.copy(alpha = 0.7f)).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                    com.okanm.folio.ui.docs.DocFigure(b.figure!!)
+                    b.caption?.let {
+                        Text(it, Modifier.fillMaxWidth().padding(top = 8.dp), fontFamily = FolioFonts.Serif, fontStyle = FontStyle.Italic, fontSize = 13.sp, color = c.muted, textAlign = TextAlign.Center)
+                    }
+                }
             } else {
-                // İçe aktarılan belge şekilleri Adım 10'da çizilecek.
                 Text(
                     "Şekil · ${b.caption ?: b.figure}",
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface.copy(alpha = 0.7f)).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(16.dp),
@@ -618,12 +624,12 @@ private fun Block(b: NoteBlock, h2n: Int, field: Modifier, onText: (String) -> U
         BlockType.Table -> EditableTable(b.rows ?: listOf(listOf("")), b.caption) { onPatch(b.copy(rows = it)) }
         BlockType.Slide -> Column(Modifier.padding(top = 24.dp)) {
             Eyebrow("Slayt ${b.index ?: 1}", Modifier.padding(bottom = 6.dp))
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp)).padding(16.dp),
-            ) {
-                Text(b.text, fontFamily = FolioFonts.Serif, fontWeight = FontWeight.Medium, fontSize = 18.sp, color = c.ink)
-                b.items.orEmpty().forEach { Text("• $it", Modifier.padding(top = 4.dp), fontSize = 14.sp, fontFamily = FolioFonts.Sans, color = c.ink) }
-            }
+            com.okanm.folio.ui.docs.SlideCard(
+                com.okanm.folio.docs.DocSlide(
+                    b.text, b.items.orEmpty(), emptyList(), figure = b.figure, image = b.src, titleLayout = b.label == "title",
+                ),
+                b.index ?: 1,
+            )
             Eyebrow("Ders notları", Modifier.padding(top = 12.dp))
         }
         BlockType.P -> Field(b.text, onText, body, "Yazmaya başla…", field)
