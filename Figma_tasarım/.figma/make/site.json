@@ -1,0 +1,10 @@
+{
+  "description": "A customizable planner and note-taking app for students to organize tasks, time-block study sessions, sketch lecture notes, and stay focused.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

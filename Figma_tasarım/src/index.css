@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Folio design tokens
+   Light  · "Warm Linen & Terracotta"
+   Dark   · "Obsidian Studio & Warm Clay"
+   ------------------------------------------------------------------ */
+:root,
+[data-theme="light"] {
+  --bg: #f4f1ea; /* unbleached paper */
+  --surface: #fcfbf8; /* cotton white */
+  --sunken: #ebe6dc; /* stone tint */
+  --line: #e2ddd2; /* hairline */
+  --ink: #191816; /* espresso */
+  --muted: #6e6a61; /* warm taupe */
+  --accent: #c45531; /* terracotta */
+  --accent-ink: #a8441f;
+  --accent-soft: rgb(196 85 49 / 0.1);
+  --on-accent: #fffaf5;
+  --sage: #2e5a44;
+  --sage-ink: #2e5a44;
+  --ochre: #b58228;
+  --amber-ink: #85601a;
+  --slate: #3d5e70;
+  --slate-ink: #3d5e70;
+  --coral-ink: #a8441f;
+  --canvas: #f4f1ea;
+  --dot: #d3ccbe;
+  --sh1: rgb(40 30 15 / 0.04);
+  --sh2: rgb(40 30 15 / 0.06);
+  --sh3: rgb(40 30 15 / 0.16);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #111110;
+  --surface: #1a1917;
+  --sunken: #24221f;
+  --line: #2c2a26;
+  --ink: #f2efe9; /* bone */
+  --muted: #8f8a80;
+  --accent: #e07653; /* warm clay */
+  --accent-ink: #e98a6a;
+  --accent-soft: rgb(224 118 83 / 0.14);
+  --on-accent: #1a1917;
+  --sage: #6ba386;
+  --sage-ink: #7fb497;
+  --ochre: #d4a349;
+  --amber-ink: #d9ad5c;
+  --slate: #6d94ab;
+  --slate-ink: #82a6bb;
+  --coral-ink: #e98a6a;
+  --canvas: #111110;
+  --dot: #35322d;
+  --sh1: rgb(0 0 0 / 0.25);
+  --sh2: rgb(0 0 0 / 0.3);
+  --sh3: rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}
+
+/* Content typography — user-selectable note font (Studio + editor "Aa"). */
+:root {
+  --content-font: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --content-scale: 1;
+  --content-leading: 1.62;
+  --content-weight: 400;
+}
+[data-content-font="serif"] {
+  --content-font: "Newsreader", Georgia, serif;
+  --content-scale: 1.08;
+  --content-leading: 1.55;
+}
+[data-content-font="hand"] {
+  --content-font: "Caveat", cursive;
+  --content-scale: 1.15;
+  --content-leading: 1.38;
+  --content-weight: 500;
+}
+[data-content-font="mono"] {
+  --content-font: "JetBrains Mono", ui-monospace, monospace;
+  --content-leading: 1.6;
+}
+[data-content-font="soft"] {
+  --content-font: "Nunito", ui-rounded, system-ui, sans-serif;
+  --content-leading: 1.6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-amber-ink: var(--amber-ink);
+  --color-sage-ink: var(--sage-ink);
+  --color-coral-ink: var(--coral-ink);
+  --color-slate-ink: var(--slate-ink);
+  --color-canvas: var(--canvas);
+  --color-dot: var(--dot);
+  /* semantic inks keep their legacy utility names */
+  --color-amber: var(--ochre);
+  --color-sage: var(--sage);
+  --color-coral: var(--accent);
+  --color-slate: var(--slate);
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+  --font-soft: "Nunito", ui-rounded, system-ui, sans-serif;
+  /* hairlines do the structural work; elevation only for floating layers */
+  --shadow-soft: 0 1px 0 var(--sh1);
+  --shadow-float: 0 1px 2px var(--sh1), 0 12px 32px -16px var(--sh3);
+  --animate-pop: pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --animate-sheet: sheet-up 340ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-fade: fade-in 200ms ease-out;
+  --animate-toast: toast-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Safe areas. Real devices report insets via env() (needs viewport-fit=cover). Phone-sized
+   portrait viewports also reserve a minimum status-bar band so headers never sit under a
+   Dynamic Island, notch or punch-hole camera, even in previews that report 0. */
+:root {
+  --safe-top: max(env(safe-area-inset-top, 0px), 16px);
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  :root {
+    --safe-top: max(env(safe-area-inset-top, 0px), 52px);
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 20px);
+  }
+}
+
+@utility pt-safe {
+  padding-top: var(--safe-top);
+}
+
+@utility grid-paper {
+  background-image:
+    linear-gradient(var(--dot) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+@utility lined-paper {
+  background-image: linear-gradient(transparent 31px, var(--dot) 31px);
+  background-size: 100% 32px;
+}
+
+@utility cornell-paper {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 14px,
+      color-mix(in srgb, var(--accent) 45%, transparent) 14px 15.5px,
+      transparent 15.5px
+    ),
+    linear-gradient(transparent 31px, var(--dot) 31px);
+  background-size:
+    100% 100%,
+    100% 32px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(circle, var(--dot) 1.1px, transparent 1.4px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
+}
+
+@utility font-content {
+  font-family: var(--content-font);
+  font-weight: var(--content-weight);
+}
+
+/* Note body text: scales per typeface (Caveat ×1.15) and never drops below 16px (iOS zoom). */
+@utility note-body {
+  font-family: var(--content-font);
+  font-weight: var(--content-weight);
+  font-size: calc(16px * var(--content-scale));
+  line-height: var(--content-leading);
+}
+
+@utility note-h2 {
+  font-family: var(--content-font);
+  font-size: calc(19px * var(--content-scale));
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility marker-hl {
+  background: linear-gradient(
+    100deg,
+    transparent 2%,
+    color-mix(in srgb, var(--ochre) 34%, transparent) 4%,
+    color-mix(in srgb, var(--ochre) 28%, transparent) 96%,
+    transparent 98%
+  );
+  background-size: 100% 62%;
+  background-position: 0 85%;
+  background-repeat: no-repeat;
+  padding: 0 2px;
+  box-decoration-break: clone;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  button,
+  a,
+  input,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    overscroll-behavior: none;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    background: var(--bg);
+    color: var(--ink);
+    transition: background-color 300ms;
+  }
+}
