@@ -36,6 +36,8 @@ import com.okanm.folio.ui.components.BottomNav
 import com.okanm.folio.ui.components.Fab
 import com.okanm.folio.ui.components.Tab
 import com.okanm.folio.ui.components.ToastHost
+import com.okanm.folio.ui.screens.agenda.AgendaDetailSheet
+import com.okanm.folio.ui.screens.agenda.AgendaScreen
 import com.okanm.folio.ui.screens.login.LoginScreen
 import com.okanm.folio.ui.screens.placeholder.PlaceholderScreen
 import com.okanm.folio.ui.screens.profile.ProfileSheet
@@ -114,7 +116,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
         tabs.SaveableStateProvider(tab.name) {
             when (tab) {
                 Tab.Today -> TodayScreen(session.profile)
-                Tab.Agenda -> PlaceholderScreen(tab, "Adım 6", "Haftalık şerit, saat çizelgesi ve sürükle-bırak planlama")
+                Tab.Agenda -> AgendaScreen()
                 Tab.Notebooks -> PlaceholderScreen(tab, "Adım 7", "Defterler, kapaklar ve not editörü")
                 Tab.Focus -> PlaceholderScreen(tab, "Adım 8", "Pomodoro, ortam sesleri ve oturum geçmişi")
                 Tab.Import -> PlaceholderScreen(tab, "Adım 10", "PDF, sunum, Word, tablo ve görsel içe aktarma")
@@ -160,6 +162,7 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
 
     BottomNav(shell.tab, { shell.tab = it }, Modifier.align(Alignment.BottomCenter))
 
+    AgendaDetailSheet(shell)
     QuickAddSheet(shell)
 
     ProfileSheet(
