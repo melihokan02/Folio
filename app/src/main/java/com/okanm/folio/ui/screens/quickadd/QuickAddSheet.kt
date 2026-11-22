@@ -96,6 +96,7 @@ import com.okanm.folio.ui.shell.QuickAddPreset
 import com.okanm.folio.ui.shell.ShellState
 import com.okanm.folio.ui.theme.Folio
 import com.okanm.folio.ui.theme.FolioFonts
+import com.okanm.folio.ui.theme.forField
 import com.okanm.folio.ui.theme.colors
 import com.okanm.folio.ui.theme.paper
 import com.okanm.folio.ui.theme.resolve
@@ -526,7 +527,7 @@ private fun NoteForm(vm: QuickAddViewModel, onDone: (String) -> Unit) {
                 .background(c.bg)
                 .border(1.dp, c.line, shape)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            textStyle = Folio.type.noteBody.copy(color = c.ink),
+            textStyle = Folio.type.noteBody.copy(color = c.ink).forField(),
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             decorationBox = { inner ->

@@ -94,6 +94,7 @@ import com.okanm.folio.ui.theme.ContentFont
 import com.okanm.folio.ui.theme.Folio
 import com.okanm.folio.ui.theme.FolioColors
 import com.okanm.folio.ui.theme.FolioFonts
+import com.okanm.folio.ui.theme.forField
 import com.okanm.folio.ui.theme.paper
 import com.okanm.folio.ui.theme.tint
 import com.okanm.folio.ui.util.noteStamp
@@ -499,7 +500,7 @@ private fun Field(
     val c = Folio.colors
     BasicTextField(
         value, onChange, modifier.fillMaxWidth(),
-        textStyle = style,
+        textStyle = style.forField(),
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         decorationBox = { inner ->
@@ -666,7 +667,7 @@ private fun EditableTable(rows: List<List<String>>, caption: String?, onChange: 
                                 .width(widths[ci])
                                 .drawBehind { if (ci > 0) drawLine(c.line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
-                            textStyle = TextStyle(fontFamily = FolioFonts.Sans, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = if (ri == 0) FontWeight.SemiBold else FontWeight.Normal, color = c.ink),
+                            textStyle = TextStyle(fontFamily = FolioFonts.Sans, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = if (ri == 0) FontWeight.SemiBold else FontWeight.Normal, color = c.ink).forField(),
                             cursorBrush = SolidColor(c.accent),
                             singleLine = true,
                         )

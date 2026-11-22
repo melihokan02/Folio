@@ -295,8 +295,16 @@ private fun NotebookList(vm: NotebooksViewModel) {
 @Composable
 private fun NoteRow(n: Note, notebookTitle: String?, onClick: () -> Unit) {
     val c = Folio.colors
-    val excerpt = n.blocks.filter { it.type != BlockType.Figure && it.type != BlockType.H2 }
-        .joinToString(" ") { it.text }.trim().take(140)
+    // Özet: düz metin; yoksa tablo/slayt/görsel bloklarından kısa bir tanım.
+    val excerpt = n.blocks.mapNotNull { b ->
+        when (b.type) {
+            BlockType.Figure, BlockType.H2 -> null
+            BlockType.Table -> "Tablo · ${b.rows?.size ?: 0} satır"
+            BlockType.Slide -> b.text.takeIf { it.isNotBlank() }?.let { "Slayt: $it" }
+            BlockType.Image -> b.caption?.takeIf { it.isNotBlank() } ?: "Görsel"
+            else -> b.text.takeIf { it.isNotBlank() }
+        }
+    }.joinToString(" · ").trim().take(140)
     Row(
         Modifier
             .fillMaxWidth()

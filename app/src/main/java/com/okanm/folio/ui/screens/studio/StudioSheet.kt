@@ -80,6 +80,7 @@ import com.okanm.folio.ui.theme.DarkColors
 import com.okanm.folio.ui.theme.Folio
 import com.okanm.folio.ui.theme.FolioColors
 import com.okanm.folio.ui.theme.FolioFonts
+import com.okanm.folio.ui.theme.forField
 import com.okanm.folio.ui.theme.LightColors
 import com.okanm.folio.ui.theme.ThemeMode
 import com.okanm.folio.ui.theme.paper
@@ -355,7 +356,7 @@ private fun TitleField(id: String, initial: String, onSave: (String) -> Unit) {
         text, { text = it.replace("\n", "").take(16) },
         Modifier.padding(top = 4.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)).background(c.surface)
             .border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
-        textStyle = TextStyle(fontFamily = FolioFonts.Hand, fontWeight = FontWeight.Medium, fontSize = 20.sp, color = c.ink),
+        textStyle = TextStyle(fontFamily = FolioFonts.Hand, fontWeight = FontWeight.Medium, fontSize = 20.sp, color = c.ink).forField(),
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),

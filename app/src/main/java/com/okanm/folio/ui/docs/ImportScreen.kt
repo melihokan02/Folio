@@ -80,6 +80,7 @@ import com.okanm.folio.ui.shell.LocalShell
 import com.okanm.folio.ui.shell.ShellState
 import com.okanm.folio.ui.theme.Folio
 import com.okanm.folio.ui.theme.FolioFonts
+import com.okanm.folio.ui.theme.forField
 import com.okanm.folio.ui.theme.paper
 import com.okanm.folio.ui.theme.tint
 import com.okanm.folio.ui.util.hhmm
@@ -356,7 +357,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ImportContent(doc: Im
                 BasicTextField(
                     newName, { newName = it.take(16) },
                     Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(c.bg).border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
-                    textStyle = TextStyle(fontFamily = FolioFonts.Serif, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = c.ink),
+                    textStyle = TextStyle(fontFamily = FolioFonts.Serif, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = c.ink).forField(),
                     singleLine = true, cursorBrush = SolidColor(c.accent),
                 )
             }

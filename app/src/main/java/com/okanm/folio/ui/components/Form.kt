@@ -39,6 +39,7 @@ import com.okanm.folio.ui.icons.Icon
 import com.okanm.folio.ui.icons.LucideIcon
 import com.okanm.folio.ui.theme.Folio
 import com.okanm.folio.ui.theme.FolioFonts
+import com.okanm.folio.ui.theme.forField
 
 /** Form alanı etiketi (12sp, kalın, soluk). */
 @Composable
@@ -102,7 +103,7 @@ fun FolioTextField(
             .clip(shape)
             .background(c.bg)
             .border(1.dp, border, shape),
-        textStyle = style,
+        textStyle = style.forField(),
         singleLine = singleLine,
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = keyboardOptions,

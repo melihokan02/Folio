@@ -338,7 +338,8 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
             if (text.isBlank() || positions.isEmpty()) return
             val p = positions.first()
             val y = p.yDirAdj
-            val h = max(p.heightDir, p.fontSizeInPt * 0.7f)
+            // PdfBox'ın glif yüksekliği yazı boyutundan küçüktür; satır aralığı kıyası için punto esas alınır.
+            val h = max(p.heightDir, p.fontSizeInPt)
             val line = lines.firstOrNull { abs(it.y - y) < h * 0.5f }
             if (line != null) line.text += (if (line.text.endsWith(" ")) "" else " ") + text
             else lines += Line(y, h, text)
@@ -380,9 +381,11 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
 
         var sawTitle = false
         val bulletRx = Regex("^[•●▪\\-–]\\s")
+        // Gövde yazı boyutu tüm belgeden bulunur; az satırlı sayfada başlık kendi eşiğini yükseltmesin.
+        val all = texts.flatten().map { it.h }.sorted()
+        val median = all.getOrElse(all.size / 2) { 10f }
         return images.mapIndexed { i, img ->
             val lines = texts.getOrElse(i) { emptyList() }
-            val median = lines.map { it.h }.sorted().getOrElse(lines.size / 2) { 10f }
             val blocks = mutableListOf<DocBlock>()
             val para = StringBuilder()
             var prev: Line? = null

@@ -1,6 +1,8 @@
 package com.okanm.folio.ui.theme
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -41,6 +43,16 @@ object FolioFonts {
     val Mono = FontFamily(variable(R.font.jetbrains_mono, listOf(400, 500, 600)))
     val Soft = FontFamily(variable(R.font.nunito, listOf(400, 600, 700)))
 }
+
+/**
+ * Metin alanları için: yazı tipinin üst boşluğunu korur. Aksi halde BasicTextField ilk satırda
+ * büyük harf aksanlarını (Ö, İ, Ü) keser — Türkçe başlıklarda noktalar kaybolur.
+ */
+@Suppress("DEPRECATION")
+fun TextStyle.forField(): TextStyle = copy(
+    platformStyle = PlatformTextStyle(includeFontPadding = true),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
 
 /* ---------- Not içeriği yazı tipi (kullanıcı seçer) ---------- */
 

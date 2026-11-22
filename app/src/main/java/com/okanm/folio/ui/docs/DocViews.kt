@@ -175,6 +175,9 @@ fun SlideCard(slide: DocSlide, index: Int, modifier: Modifier = Modifier, total:
 @Composable
 fun DocTableView(rows: List<List<String>>, caption: String?, em: Float, summaryFrom: Int? = null) {
     val c = Folio.colors
+    // Sütunlar satırlar arasında hizalı kalsın: her sütunun genişliği en uzun hücresine göre.
+    val cols = rows.maxOfOrNull { it.size } ?: 0
+    val colW = (0 until cols).map { ci -> ((rows.maxOfOrNull { it.getOrElse(ci) { "" }.length } ?: 0) * 0.55f * em + 1.6f * em + 4f).dp }
     Column(Modifier.padding(vertical = (1.2f * em).dp)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape((0.5f * em).dp)).border(1.dp, c.line, RoundedCornerShape((0.5f * em).dp)).horizontalScroll(rememberScrollState())) {
             rows.forEachIndexed { i, r ->
@@ -184,9 +187,9 @@ fun DocTableView(rows: List<List<String>>, caption: String?, em: Float, summaryF
                         .background(if (i == 0) c.sunken else if (i % 2 == 0) c.sunken.copy(alpha = 0.35f) else Color.Transparent)
                         .drawBehind { if (i > 0) drawLine(if (summary) c.ink.copy(alpha = 0.2f) else c.line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
                 ) {
-                    r.forEach { cell ->
+                    r.forEachIndexed { ci, cell ->
                         Text(
-                            cell, Modifier.padding(horizontal = (0.8f * em).dp, vertical = (0.5f * em).dp), fontSize = (0.86f * em).sp,
+                            cell, Modifier.width(colW.getOrElse(ci) { (6 * em).dp }).padding(horizontal = (0.8f * em).dp, vertical = (0.5f * em).dp), fontSize = (0.86f * em).sp,
                             fontWeight = if (i == 0 || summary) FontWeight.SemiBold else FontWeight.Normal, fontFamily = FolioFonts.Sans, color = c.ink, maxLines = 1,
                         )
                     }
