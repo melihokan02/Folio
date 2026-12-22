@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import com.okanm.folio.ui.components.rise
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -551,10 +552,9 @@ private fun CycleCard(
 @Composable
 private fun LiveSessionRow(from: Int, title: String, secs: Int, running: Boolean) {
     val c = Folio.colors
-    val pulse by rememberInfiniteTransition(label = "live").animateFloat(1f, 0.3f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "lp")
     Row(Modifier.padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(8.dp).alpha(if (running) pulse else 0.6f).clip(CircleShape).background(c.accent))
+            if (running) PulseDot(8.dp) else Box(Modifier.size(8.dp).alpha(0.6f).clip(CircleShape).background(c.accent))
         }
         Text("${hhmm(from)}–şimdi", Modifier.padding(start = 12.dp).width(84.dp), fontFamily = FolioFonts.Mono, fontSize = 11.sp, color = c.accentInk)
         Text(title, Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = FolioFonts.Sans, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -619,7 +619,6 @@ private fun ManualTimeDialog(current: Int, onSet: (Int) -> Unit, onDismiss: () -
 private fun SoundTile(a: Ambient, on: Boolean, playing: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Folio.colors
     val shape = RoundedCornerShape(16.dp)
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(1f, 0.3f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "p")
     Box(
         modifier
             .height(72.dp)
@@ -636,7 +635,7 @@ private fun SoundTile(a: Ambient, on: Boolean, playing: Boolean, enabled: Boolea
                 fontFamily = FolioFonts.Sans, color = if (on) c.accentInk else c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
-        if (playing) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(6.dp).alpha(pulse).clip(CircleShape).background(c.accent))
+        if (playing) PulseDot(6.dp, Modifier.align(Alignment.TopEnd).padding(8.dp))
     }
 }
 
@@ -692,4 +691,14 @@ fun BoxScope.FocusTaskSheet(vm: FocusViewModel = hiltViewModel()) {
             }
         }
     }
+}
+
+/**
+ * Nabız gibi atan nokta. Yalnızca gösterildiği sürece (ör. sayaç çalışırken) var olur ve saydamlık
+ * çizim katmanında okunur: sonsuz animasyon gizli öğeler için ekranı boşuna yeniden çizdirmez.
+ */
+@Composable
+private fun PulseDot(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val pulse = rememberInfiniteTransition(label = "pulse").animateFloat(1f, 0.3f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "p")
+    Box(modifier.size(size).graphicsLayer { alpha = pulse.value }.clip(CircleShape).background(Folio.colors.accent))
 }

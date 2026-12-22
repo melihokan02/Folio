@@ -1,0 +1,5 @@
+# Folio başlangıç profili: uygulama kodu ilk açılıştan itibaren önceden derlenmiş (AOT) çalışsın.
+# Compose kütüphaneleri kendi profillerini getirir; bu dosya uygulamanın kendi sınıflarını kapsar.
+# Biçim: https://developer.android.com/topic/performance/baselineprofiles/manually-create-measure
+HSPLcom/okanm/folio/**;->**(**)**
+Lcom/okanm/folio/**;

@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -157,8 +158,11 @@ fun CountdownWidget(event: AgendaEvent?, prep: Float, modifier: Modifier = Modif
                 }
             }
             val secs = Duration.between(now, target).seconds.coerceAtLeast(0)
-            val pulse by rememberInfiniteTransition(label = "pulse")
-                .animateFloat(1f, 0.35f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "p")
+            // Nokta geri sayımla birlikte saniyede bir atar: sürekli animasyon yerine kısa geçişler,
+            // saydamlık da yalnızca çizimde okunur (boştayken ekran kare kare yeniden çizilmez).
+            val pulse = androidx.compose.animation.core.animateFloatAsState(
+                if (secs % 2 == 0L) 1f else 0.35f, tween(420), label = "p",
+            )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
@@ -169,7 +173,7 @@ fun CountdownWidget(event: AgendaEvent?, prep: Float, modifier: Modifier = Modif
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(6.dp).alpha(pulse).clip(CircleShape).background(c.ochre))
+                    Box(Modifier.size(6.dp).graphicsLayer { alpha = pulse.value }.clip(CircleShape).background(c.ochre))
                     Text(
                         examBadge(event.title).uppercase(java.util.Locale.forLanguageTag("tr")),
                         Modifier.padding(start = 6.dp),
@@ -486,12 +490,18 @@ private fun StreakBadge(streak: Int, doneToday: Boolean, color: androidx.compose
         },
         tween(300), label = "flame",
     )
-    // Seri 3 günü geçince alev hafifçe titrer.
-    val flicker = if (doneToday && streak >= 3) {
-        rememberInfiniteTransition(label = "flicker")
-            .animateFloat(1f, 1.14f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "f").value
-    } else 1f
-    val pop by androidx.compose.animation.core.animateFloatAsState(
+    // Seri 3 günü geçince alev göründüğünde (ve seri arttığında) birkaç kez titreyip durur.
+    val flicker = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    val reduce = com.okanm.folio.ui.components.rememberReduceMotion()
+    androidx.compose.runtime.LaunchedEffect(doneToday && streak >= 3, streak) {
+        if (doneToday && streak >= 3 && !reduce) {
+            repeat(3) {
+                flicker.animateTo(1.14f, tween(260))
+                flicker.animateTo(1f, tween(260))
+            }
+        } else flicker.snapTo(1f)
+    }
+    val pop = androidx.compose.animation.core.animateFloatAsState(
         if (doneToday) 1f else 0.86f,
         androidx.compose.animation.core.spring(0.35f, 500f), label = "pop",
     )
@@ -502,7 +512,7 @@ private fun StreakBadge(streak: Int, doneToday: Boolean, color: androidx.compose
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Lucide.Flame, Modifier.scale(pop * flicker), size = 13.dp,
+            Lucide.Flame, Modifier.graphicsLayer { val k = pop.value * flicker.value; scaleX = k; scaleY = k }, size = 13.dp,
             strokeWidth = if (doneToday) 1.4f else 1.9f, tint = tint, filled = doneToday,
         )
         androidx.compose.animation.AnimatedContent(

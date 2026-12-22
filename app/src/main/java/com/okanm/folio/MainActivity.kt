@@ -27,8 +27,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Ayarlar okunana kadar açılış ekranında kal — tema yanıp sönmesin.
-        installSplashScreen().setKeepOnScreenCondition { vm.state.value == null }
+        val splash = installSplashScreen()
+        splash.setKeepOnScreenCondition { vm.state.value == null }
+        // Açılış penceresi kısa bir solmayla kalkar; uygulamadaki sahne ancak o zaman başlar
+        // (aksi hâlde sahnenin ilk yarısı sistem penceresinin arkasında oynayıp kaybolur).
+        splash.setOnExitAnimationListener { provider ->
+            provider.view.animate().alpha(0f).setDuration(180L).withEndAction {
+                provider.remove()
+                vm.splashGone.value = true
+            }.start()
+        }
         super.onCreate(savedInstanceState)
+        val reduceMotion = com.okanm.folio.ui.components.readReduceMotion(this)
         vm.pendingTab.value = intent?.getStringExtra(EXTRA_TAB)
         enableEdgeToEdge()
         setContent {
@@ -66,7 +76,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
             FolioTheme(mode, s.contentFont) {
-                CompositionLocalProvider(LocalAppActions provides actions) {
+                CompositionLocalProvider(
+                    LocalAppActions provides actions,
+                    com.okanm.folio.ui.components.LocalReduceMotion provides reduceMotion,
+                ) {
                     FolioRoot()
                 }
             }

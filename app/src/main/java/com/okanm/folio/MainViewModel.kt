@@ -25,6 +25,15 @@ class MainViewModel @Inject constructor(
     /** Bildirimden açılınca gidilecek sekme ("focus" gibi); kabuk okuyup temizler. */
     val pendingTab = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
+    /** Sistem açılış penceresi kalktı mı — açılış sahnesi bunu bekleyip öyle başlar. */
+    val splashGone = androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * Açılış sahnesi bu etkinlik için oynadı mı. ViewModel döndürme/tema değişiminde korunur,
+     * uygulama kapatılıp yeniden açılınca sıfırlanır — sahne her açılışta bir kez oynar.
+     */
+    var introPlayed = false
+
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
     fun setContentFont(font: ContentFont) = viewModelScope.launch { settings.setContentFont(font) }
 }

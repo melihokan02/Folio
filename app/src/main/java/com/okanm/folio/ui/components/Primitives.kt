@@ -155,18 +155,21 @@ fun Ring(
 ) {
     // İlk görünüşte sıfırdan dolar, sonra değer değiştikçe yumuşakça ilerler.
     val reduce = rememberReduceMotion()
+    val gate = LocalEntrance.current
     val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (reduce) value.coerceIn(0.001f, 1f) else 0.001f) }
     androidx.compose.runtime.LaunchedEffect(value) {
-        anim.animateTo(value.coerceIn(0.001f, 1f), tween(1100, delayMillis = if (anim.value <= 0.001f) 250 else 0, easing = FolioEase.Out))
+        val first = anim.value <= 0.001f
+        if (first) gate.awaitOpen()
+        anim.animateTo(value.coerceIn(0.001f, 1f), tween(1100, delayMillis = if (first) 250 else 0, easing = FolioEase.Out))
     }
-    val v = anim.value
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = stroke.toPx()
             val inset = sw / 2
             val arcSize = androidx.compose.ui.geometry.Size(this.size.width - sw, this.size.height - sw)
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(sw))
-            drawArc(color, -90f, 360f * v, false, Offset(inset, inset), arcSize, style = Stroke(sw, cap = StrokeCap.Round))
+            // Değer çizimde okunur: dolma animasyonu yalnızca yeniden çizer, yeniden oluşturmaz.
+            drawArc(color, -90f, 360f * anim.value, false, Offset(inset, inset), arcSize, style = Stroke(sw, cap = StrokeCap.Round))
         }
         content()
     }
@@ -176,9 +179,13 @@ fun Ring(
 @Composable
 fun animatedInt(target: Int, durationMs: Int = 1100): Int {
     val reduce = rememberReduceMotion()
+    val gate = LocalEntrance.current
     val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (reduce) target.toFloat() else 0f) }
     androidx.compose.runtime.LaunchedEffect(target) {
-        a.animateTo(target.toFloat(), tween(durationMs, delayMillis = if (a.value == 0f) 250 else 0, easing = FolioEase.Out))
+        val first = a.value == 0f
+        if (first) gate.awaitOpen()
+        // 0 → 0 için animasyon (ve ona bağlı yeniden oluşturmalar) çalıştırılmaz.
+        if (a.value != target.toFloat()) a.animateTo(target.toFloat(), tween(durationMs, delayMillis = if (first) 250 else 0, easing = FolioEase.Out))
     }
     return a.value.toInt()
 }
@@ -403,9 +410,13 @@ fun Hairline(modifier: Modifier = Modifier) {
 fun HandNote(text: String, modifier: Modifier = Modifier, color: Color = Folio.colors.accentInk) {
     // El yazısı notlar ilk göründüklerinde (ve metin değiştiğinde) soldan sağa yazılır.
     val reduce = rememberReduceMotion()
+    val gate = LocalEntrance.current
     val write = remember(text) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0f) }
     androidx.compose.runtime.LaunchedEffect(text) {
-        if (write.value < 1f) write.animateTo(1f, tween((300 + text.length * 18).coerceAtMost(900), easing = FolioEase.InOut))
+        if (write.value < 1f) {
+            gate.awaitOpen()
+            write.animateTo(1f, tween((300 + text.length * 18).coerceAtMost(900), easing = FolioEase.InOut))
+        }
     }
-    Text(text, modifier.graphicsLayer { rotationZ = -1f }.revealX(write.value), style = Folio.type.hand, color = color)
+    Text(text, modifier.graphicsLayer { rotationZ = -1f }.revealX { write.value }, style = Folio.type.hand, color = color)
 }

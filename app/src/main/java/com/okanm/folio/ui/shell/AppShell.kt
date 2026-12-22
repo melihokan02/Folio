@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.remember
@@ -70,11 +71,17 @@ fun AppShell(profileVm: ProfileViewModel = hiltViewModel()) {
     val c = Folio.colors
 
     // Soğuk açılışta logo sahnesi; içerik sahne solmaya başlayınca çizilir ki girişleri görünsün.
+    // Açılış sahnesi: her açılışta bir kez (bildirimden gelindiyse ya da animasyonlar kapalıysa atlanır).
+    // İçerik baştan sahnenin altında kurulur; girişleri ise perde açılınca başlar.
+    val mainVm: com.okanm.folio.MainViewModel = hiltViewModel()
     val reduceMotion = com.okanm.folio.ui.components.rememberReduceMotion()
-    var intro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!IntroGate.played && !reduceMotion) }
-    var contentOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!intro) }
+    var intro by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(!mainVm.introPlayed && !reduceMotion && mainVm.pendingTab.value == null)
+    }
+    val entrance = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!intro) }
+    mainVm.introPlayed = true
 
-    CompositionLocalProvider(LocalShell provides shell) {
+    CompositionLocalProvider(LocalShell provides shell, com.okanm.folio.ui.components.LocalEntrance provides entrance) {
         Box(Modifier.fillMaxSize().background(c.bg)) {
             // Tabletlerde içerik prototipteki gibi 560dp'lik sütunda ortalanır.
             Box(
@@ -83,7 +90,7 @@ fun AppShell(profileVm: ProfileViewModel = hiltViewModel()) {
                     .widthIn(max = 560.dp)
                     .fillMaxSize(),
             ) {
-                if (contentOn) when (val s = session) {
+                when (val s = session) {
                     Session.Loading -> Unit
                     is Session.SignedOut -> LoginScreen(
                         initial = null,
@@ -118,7 +125,7 @@ fun AppShell(profileVm: ProfileViewModel = hiltViewModel()) {
                 ToastHost(shell.toast, shell::dismissToast)
                 AccountSwitchOverlay(profileVm.switching.collectAsStateWithLifecycle().value)
             }
-            if (intro) IntroScene(onReveal = { contentOn = true }, onDone = { intro = false })
+            if (intro) IntroScene(start = mainVm.splashGone, onReveal = { entrance.value = true }, onDone = { intro = false })
         }
     }
 }
@@ -288,12 +295,12 @@ private fun BoxScope.AccountSwitchOverlay(name: String?) {
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "sw").animateFloat(
+                val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "sw").animateFloat(
                     0.92f, 1.04f,
                     androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600), androidx.compose.animation.core.RepeatMode.Reverse),
                     label = "p",
                 )
-                com.okanm.folio.ui.components.LogoMark(Modifier.scale(pulse), 64.dp)
+                com.okanm.folio.ui.components.LogoMark(Modifier.graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, 64.dp)
                 androidx.compose.material3.Text(
                     if (name.isNullOrBlank()) "Defterler hazırlanıyor…" else "${firstName(name)} için defterler açılıyor…",
                     Modifier.padding(top = 20.dp),

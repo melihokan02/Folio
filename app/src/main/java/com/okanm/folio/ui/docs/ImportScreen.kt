@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import com.okanm.folio.ui.components.rise
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -151,8 +152,8 @@ fun ImportScreen(vm: ImportViewModel = hiltViewModel()) {
         ) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(c.accent.tint(10)).border(1.dp, c.accent.tint(25), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
                 if (busy != null) {
-                    val rot by rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(900)), label = "r")
-                    Icon(Lucide.LoaderCircle, Modifier.rotate(rot), size = 24.dp, strokeWidth = 1.75f, tint = c.accentInk)
+                    val rot = rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(900)), label = "r")
+                    Icon(Lucide.LoaderCircle, Modifier.graphicsLayer { rotationZ = rot.value }, size = 24.dp, strokeWidth = 1.75f, tint = c.accentInk)
                 } else {
                     Icon(Lucide.FileUp, size = 24.dp, strokeWidth = 1.75f, tint = c.accentInk)
                 }

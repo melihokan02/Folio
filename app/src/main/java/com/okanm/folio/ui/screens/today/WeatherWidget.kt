@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.okanm.folio.ui.components.awaitOpen
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -149,11 +150,7 @@ private fun EmptyState(loading: Boolean, error: String?, onRetry: () -> Unit) {
     Column(Modifier.padding(16.dp)) {
         Eyebrow("Hava")
         Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            val spin by rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "s")
-            Icon(
-                if (loading) Lucide.LoaderCircle else Lucide.CloudSun,
-                Modifier.rotate(if (loading) spin else 0f), size = 22.dp, tint = c.muted,
-            )
+            if (loading) Spinning(Lucide.LoaderCircle, 22.dp, 1100) else Icon(Lucide.CloudSun, size = 22.dp, tint = c.muted)
             Text(
                 if (loading) "Konum alınıyor, hava yükleniyor…" else error ?: "Hava bilgisi yok",
                 Modifier.padding(start = 10.dp).weight(1f), fontSize = 13.sp, fontFamily = FolioFonts.Sans, color = c.muted,
@@ -181,9 +178,8 @@ private fun WeatherBody(d: WeatherData, loading: Boolean, error: String?, onRefr
             Eyebrow("Hava")
             Icon(Lucide.MapPin, Modifier.padding(start = 8.dp), size = 11.dp, tint = c.muted)
             Text(d.place, Modifier.padding(start = 3.dp).weight(1f), style = Folio.type.mono, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val spin by rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "s")
             Box(Modifier.size(28.dp).clip(CircleShape).pressable(onRefresh), contentAlignment = Alignment.Center) {
-                Icon(Lucide.RefreshCw, Modifier.rotate(if (loading) spin else 0f), size = 14.dp, tint = c.muted)
+                if (loading) Spinning(Lucide.RefreshCw, 14.dp, 1000) else Icon(Lucide.RefreshCw, size = 14.dp, tint = c.muted)
             }
         }
 
@@ -230,14 +226,33 @@ private fun WeatherBody(d: WeatherData, loading: Boolean, error: String?, onRefr
     }
 }
 
-/** Gökyüzüne göre hafifçe canlanan büyük simge: güneş döner, bulut süzülür, yağmur titrer. */
+/**
+ * Yalnızca yükleme sürerken dönen simge. Dönme açısı çizim katmanında okunur (yeniden oluşturma yok)
+ * ve bileşen ekrandan kalkınca sonsuz animasyon da durur.
+ */
+@Composable
+private fun Spinning(icon: LucideIcon, size: androidx.compose.ui.unit.Dp, periodMs: Int) {
+    val spin = rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "s")
+    Icon(icon, Modifier.graphicsLayer { rotationZ = spin.value }, size = size, tint = Folio.colors.muted)
+}
+
+/**
+ * Gökyüzüne göre canlanan büyük simge: güneş döner, bulut süzülüp durulur, yağmur titreyip durulur.
+ * Hareket bileşen göründüğünde birkaç saniye sürer ve durur — sürekli çalışan bir animasyon ekranı
+ * saniyede 120 kez yeniden çizdirip pili boşa harcardı.
+ */
 @Composable
 private fun SkyGlyph(code: Int, day: Boolean, tone: Color) {
     val sky = skyOf(code)
-    val t = rememberInfiniteTransition(label = "sky")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "spin")
-    val bob by t.animateFloat(-2f, 2f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "bob")
-    val shake by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(180), RepeatMode.Reverse), label = "shake")
+    val reduce = com.okanm.folio.ui.components.rememberReduceMotion()
+    val gate = com.okanm.folio.ui.components.LocalEntrance.current
+    val p = androidx.compose.runtime.remember(code, day) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(code, day) {
+        if (p.value < 1f) {
+            gate.awaitOpen()
+            p.animateTo(1f, tween(if (sky == Sky.Storm || sky == Sky.Rain) 1600 else 5200, easing = LinearEasing))
+        }
+    }
     Box(
         Modifier
             .size(52.dp)
@@ -248,10 +263,14 @@ private fun SkyGlyph(code: Int, day: Boolean, tone: Color) {
         Icon(
             skyIcon(code, day),
             Modifier.graphicsLayer {
+                val v = p.value
+                val fade = 1f - v // hareket sona doğru sönümlenir
                 when {
-                    sky == Sky.Clear && day -> rotationZ = spin
-                    sky == Sky.Storm || sky == Sky.Rain -> translationX = shake * density * 0.6f
-                    else -> translationY = bob * density
+                    // Sekiz ışınlı güneş 90° dönünce başladığı görünüme oturur; yumuşak yavaşlayarak durur.
+                    sky == Sky.Clear && day -> rotationZ = 90f * com.okanm.folio.ui.components.FolioEase.Out.transform(v)
+                    sky == Sky.Storm || sky == Sky.Rain ->
+                        translationX = kotlin.math.sin(v * 2f * kotlin.math.PI.toFloat() * 9f) * 1.2f * density * fade
+                    else -> translationY = kotlin.math.sin(v * 2f * kotlin.math.PI.toFloat() * 2.5f) * 2.5f * density * fade
                 }
             },
             size = 30.dp, strokeWidth = 1.7f, tint = tone,

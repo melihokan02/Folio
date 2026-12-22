@@ -11,21 +11,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
@@ -34,65 +33,79 @@ import com.okanm.folio.domain.model.Paper
 import com.okanm.folio.ui.components.FolioEase
 import com.okanm.folio.ui.components.LogoMark
 import com.okanm.folio.ui.components.Wordmark
+import com.okanm.folio.ui.components.awaitOpen
 import com.okanm.folio.ui.components.phase
 import com.okanm.folio.ui.components.revealX
 import com.okanm.folio.ui.theme.Folio
 import com.okanm.folio.ui.theme.paper
 import kotlinx.coroutines.launch
-
-/** Açılış sahnesi süreç başına bir kez oynar (döndürme, tema değişimi onu yeniden başlatmaz). */
-internal object IntroGate {
-    var played = false
-}
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val Total = 1850f
-private const val RevealAt = 0.76f // içerik bu andan itibaren altta çizilmeye başlar
+private const val RevealAt = 0.76f // girişler bu andan itibaren perde arkasında başlar
 
 /**
- * Soğuk açılışta sistem açılış ekranının devamı: aynı yerde duran boş sayfaya "f" mürekkeple
+ * Sistem açılış simgesinin cihazda ölçülen karo boyutu (Android 12+ simge alanı): sahne aynı
+ * boyutta başlar ki pencere kalktığında karo zıplamasın. Süzülünce 96 dp'ye iner.
+ */
+private val MarkSize = 148.dp
+private const val MarkEnd = 96f / 148f
+
+/**
+ * Açılışta sistem açılış ekranının devamı: aynı yerde duran boş sayfaya "f" mürekkeple
  * yazılır, gül noktası düşer, işaret yukarı süzülürken "Folio" ve el yazısı alt satır yazılır;
- * sonra sahne şeffaflaşarak uygulamayı açar. Dokunmak beklemeden geçer.
+ * sonra sahne şeffaflaşarak altta hazır bekleyen uygulamayı açar. Dokunmak beklemeden geçer.
  *
- * @param onReveal içerik çizilmeye başlasın (sahnenin solma anı)
+ * Performans: zaman tek bir [Animatable]'da tutulur ve yalnızca çizim/katman aşamasında okunur;
+ * sahne kare başına yeniden oluşturulmaz. Gölge bir kez çizilir, yalnızca saydamlığı değişir.
+ *
+ * @param start sistem açılış penceresi kalktı mı (kalkmadan oynarsa sahne onun arkasında kalır)
+ * @param onReveal giriş animasyonları başlasın (sahnenin solma anı)
  * @param onDone sahne tamamen bitti
  */
 @Composable
-fun IntroScene(onReveal: () -> Unit, onDone: () -> Unit) {
+fun IntroScene(start: State<Boolean>, onReveal: () -> Unit, onDone: () -> Unit) {
     val c = Folio.colors
     val t = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    var revealed by remember { mutableStateOf(false) }
+    val revealed = remember { booleanArrayOf(false) }
     val reveal = {
-        if (!revealed) {
-            revealed = true
+        if (!revealed[0]) {
+            revealed[0] = true
             onReveal()
         }
     }
 
     LaunchedEffect(Unit) {
-        IntroGate.played = true
+        // Açılış penceresi bildirmezse (ör. bazı sistemlerde) en geç 900 ms sonra başla.
+        withTimeoutOrNull(900) { start.awaitOpen() }
         t.animateTo(RevealAt, tween((Total * RevealAt).toInt(), easing = LinearEasing))
         reveal()
         t.animateTo(1f, tween((Total * (1f - RevealAt)).toInt(), easing = LinearEasing))
         onDone()
     }
 
-    val v = t.value
-    val ink = v.phase(0.04f, 0.42f)
-    val lift = FolioEase.InOut.transform(v.phase(0.36f, 0.62f))
-    val word = v.phase(0.46f, 0.66f)
-    val tag = v.phase(0.56f, 0.76f)
-    val shine = -1f + 3f * v.phase(0.40f, 0.70f)
-    val out = FolioEase.InOut.transform(v.phase(RevealAt, 1f))
+    // Aşamalar — hepsi lambda; yalnızca çizimde çağrılır.
+    val ink = { t.value.phase(0.04f, 0.42f) }
+    val lift = { FolioEase.InOut.transform(t.value.phase(0.36f, 0.62f)) }
+    val word = { t.value.phase(0.46f, 0.66f) }
+    val tag = { t.value.phase(0.56f, 0.76f) }
+    val shine = { -1f + 3f * t.value.phase(0.40f, 0.70f) }
+    val out = { FolioEase.InOut.transform(t.value.phase(RevealAt, 1f)) }
 
-    // Sistem açılış simgesi: 240dp pencerede 108 birimin 56'sı → ~124dp karo, ekranın tam ortasında.
-    val markSize = 124.dp
-    val liftPx = with(LocalDensity.current) { 64.dp.toPx() }
+    /** İşaret ve gölgesi aynı hareketi paylaşır: yukarı süzülme + küçülme, çıkışta hafif büyüme. */
+    val markMotion: GraphicsLayerScope.() -> Unit = {
+        val l = lift()
+        val sc = 1f - (1f - MarkEnd) * l + 0.06f * out()
+        translationY = -64.dp.toPx() * l
+        scaleX = sc
+        scaleY = sc
+    }
 
     Box(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = 1f - out }
+            .graphicsLayer { alpha = 1f - out() }
             .background(c.bg)
             .clickable(remember { MutableInteractionSource() }, null) {
                 // Dokununca beklemeden solmaya geç.
@@ -108,26 +121,29 @@ fun IntroScene(onReveal: () -> Unit, onDone: () -> Unit) {
             }
             .semantics { contentDescription = "Folio açılıyor" },
     ) {
-        // Noktalı kâğıt yavaşça belirir.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.9f * v.phase(0.3f, 0.7f) }.paper(Paper.Dotted, c))
+        // Noktalı kâğıt yavaşça belirir (desen bir kez kaydedilir, yalnızca saydamlık değişir).
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.9f * t.value.phase(0.3f, 0.7f) }.paper(Paper.Dotted, c))
 
-        val sc = 1f - 0.226f * lift + 0.06f * out
-        LogoMark(
+        // Gölge: ayrı katmanda bir kez bulanıklaştırılır, süzülmeyle birlikte belirir.
+        Box(
             Modifier
                 .align(Alignment.Center)
                 .graphicsLayer {
-                    translationY = -liftPx * lift
-                    scaleX = sc
-                    scaleY = sc
+                    markMotion()
+                    alpha = lift()
                 }
-                .dropShadow(RoundedCornerShape(34.dp), Shadow(28.dp, c.sh3.copy(alpha = c.sh3.alpha * lift), offset = DpOffset(0.dp, 12.dp))),
-            size = markSize,
+                .size(MarkSize)
+                .dropShadow(RoundedCornerShape(42.dp), Shadow(28.dp, c.sh3, offset = DpOffset(0.dp, 12.dp))),
+        )
+        LogoMark(
+            Modifier.align(Alignment.Center).graphicsLayer(markMotion),
+            size = MarkSize,
             ink = ink,
             shine = shine,
         )
 
         Column(
-            Modifier.align(Alignment.Center).offset(y = 50.dp).graphicsLayer { translationY = (1f - lift) * 24f },
+            Modifier.align(Alignment.Center).offset(y = 50.dp).graphicsLayer { translationY = (1f - lift()) * 24f },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Wordmark(reveal = word)

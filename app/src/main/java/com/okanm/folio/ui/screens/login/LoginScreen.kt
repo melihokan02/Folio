@@ -64,6 +64,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.LaunchedEffect
 import com.okanm.folio.ui.components.rememberReduceMotion
 import com.okanm.folio.ui.components.rise
+import com.okanm.folio.ui.components.awaitOpen
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -539,9 +540,11 @@ private fun Modifier.floating(amp: Float, periodMs: Int, tilt: Float = 0f, phase
 /** Kenardan dönerek uçup yerine konma ([side] −1 sol, +1 sağ). */
 private fun Modifier.flyIn(side: Float, delayMs: Int): Modifier = composed {
     val reduce = rememberReduceMotion()
+    val gate = com.okanm.folio.ui.components.LocalEntrance.current
     val a = remember { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (a.value < 1f) {
+            gate.awaitOpen()
             delay(delayMs.toLong())
             a.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 90f))
         }
