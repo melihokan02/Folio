@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.okanm.folio.ui.components.rise
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -121,12 +122,13 @@ private fun NotebookList(vm: NotebooksViewModel) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            s.notebooks.forEach { n ->
+            s.notebooks.forEachIndexed { idx, n ->
                 val on = !scopeAll && n.id == nb?.id
                 val ring by animateColorAsState(if (on) c.accent else c.accent.copy(alpha = 0f), tween(200), label = "ring")
                 Column(
                     Modifier
                         .width(108.dp)
+                        .rise(idx, distance = 24)
                         .semantics { selected = on }
                         .combinedClickable(
                             role = Role.Button,
@@ -187,7 +189,12 @@ private fun NotebookList(vm: NotebooksViewModel) {
             }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            list.forEach { n -> NoteRow(n, if (scopeAll) s.notebook(n.notebookId)?.title else null) { shell.openNote(n.id) } }
+            list.forEachIndexed { i, n ->
+                // Kapsam ya da defter değişince notlar yeniden sırayla gelir.
+                androidx.compose.runtime.key(n.id, scopeAll, nb?.id) {
+                    Box(Modifier.rise(i)) { NoteRow(n, if (scopeAll) s.notebook(n.notebookId)?.title else null) { shell.openNote(n.id) } }
+                }
+            }
             if (list.isEmpty()) {
                 Column(
                     Modifier.fillMaxWidth().dashed(18).padding(horizontal = 24.dp, vertical = 32.dp),

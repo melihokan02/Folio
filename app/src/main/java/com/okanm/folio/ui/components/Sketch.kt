@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -176,8 +177,9 @@ private inline fun DrawScope.inViewBox(w: Float, h: Float, block: DrawScope.() -
 }
 
 private fun DrawScope.drawSketchPaths(paths: List<SketchPath>, c: FolioColors) {
-    val st = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    paths.forEach { drawPath(svgPath(it.d), it.color.resolve(c), style = st) }
+    paths.forEach {
+        drawPath(svgPath(it.d), it.color.resolve(c), style = Stroke(it.w, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
 }
 
 /**
@@ -191,9 +193,15 @@ fun SketchPad(
     onAdd: (SketchPath) -> Unit,
     modifier: Modifier = Modifier,
     label: String = "Hızlı eskiz alanı",
+    width: Float = 2.5f,
 ) {
     val c = Folio.colors
     val tm = rememberTextMeasurer()
+    // Hareket dinleyicisi yalnızca boyut değişince yeniden kurulur; seçilen renk/kalınlık
+    // ve geri çağrı her çizimde güncel halinden okunmalı (yoksa ilk renk takılı kalır).
+    val curColor by rememberUpdatedState(color)
+    val curWidth by rememberUpdatedState(width)
+    val curAdd by rememberUpdatedState(onAdd)
     val live = remember { mutableStateListOf<Offset>() }
     var liveD by remember { mutableStateOf("") }
 
@@ -224,7 +232,7 @@ fun SketchPad(
                         }
                         ch.consume()
                     }
-                    if (live.isNotEmpty()) onAdd(SketchPath(smooth(live), color))
+                    if (live.isNotEmpty()) curAdd(SketchPath(smooth(live), curColor, curWidth))
                     live.clear()
                     liveD = ""
                 }
@@ -234,7 +242,7 @@ fun SketchPad(
             if (sketch.builtin) drawPv(c, tm)
             drawSketchPaths(sketch.paths, c)
             if (liveD.isNotEmpty()) {
-                drawPath(svgPath(liveD), color.resolve(c), style = Stroke(2.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(svgPath(liveD), curColor.resolve(c), style = Stroke(curWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }

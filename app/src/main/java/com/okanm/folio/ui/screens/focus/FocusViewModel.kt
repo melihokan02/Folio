@@ -71,6 +71,8 @@ class FocusViewModel @Inject constructor(
     fun reset() = timer.reset()
     fun skip() = timer.skip()
     fun setMode(m: FocusMode) = timer.setMode(m)
+    fun setCustom(mins: Int, persist: Boolean = true) = timer.setCustom(mins, persist)
+    fun setAutoCycle(on: Boolean) = timer.setAutoCycle(on)
     fun setSound(a: Ambient) = timer.setSound(a)
     fun setSoundOn(on: Boolean) = timer.setSoundOn(on)
     fun setVolume(v: Int) = timer.setVolume(v)

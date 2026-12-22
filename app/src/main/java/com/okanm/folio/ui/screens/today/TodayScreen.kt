@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.okanm.folio.ui.components.rise
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +70,7 @@ fun TodayScreen(profile: Profile, vm: TodayViewModel = hiltViewModel()) {
         /* ---------- Başlık ---------- */
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 24.dp)) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().rise(0),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -98,7 +99,7 @@ fun TodayScreen(profile: Profile, vm: TodayViewModel = hiltViewModel()) {
             }
             Text(
                 "${greeting()}, ${firstName(profile.name).ifEmpty { "dostum" }}",
-                Modifier.padding(top = 24.dp),
+                Modifier.padding(top = 24.dp).rise(1, distance = 26),
                 style = Folio.type.display,
                 color = c.ink,
             )
@@ -114,7 +115,7 @@ fun TodayScreen(profile: Profile, vm: TodayViewModel = hiltViewModel()) {
 
         /* ---------- Pano ---------- */
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 12.dp).rise(2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Eyebrow("Panom · ${s.widgets.size} bileşen", Modifier.weight(1f))
@@ -128,12 +129,12 @@ fun TodayScreen(profile: Profile, vm: TodayViewModel = hiltViewModel()) {
         }
 
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            bentoRows(s.widgets).forEach { row ->
+            bentoRows(s.widgets).forEachIndexed { i, row ->
                 if (row.size == 1) {
-                    Widget(row[0], s, profile, vm, Modifier.fillMaxWidth())
+                    Widget(row[0], s, profile, vm, Modifier.fillMaxWidth().rise(3 + i, distance = 28))
                 } else {
                     // Yan yana iki yarım bileşen aynı yükseklikte durur.
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).rise(3 + i, distance = 28), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         row.forEach { Widget(it, s, profile, vm, Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
@@ -201,7 +202,11 @@ private fun Widget(id: WidgetId, s: TodayState, profile: Profile, vm: TodayViewM
             onAdd = { shell.openQuickAdd(com.okanm.folio.ui.shell.QuickAddPreset(com.okanm.folio.ui.shell.QuickAddMode.Task)) },
             modifier = modifier,
         )
-        WidgetId.Habits -> HabitsWidget(s.habits, s.week, s.today, s.checks, vm::toggleHabit, modifier)
+        WidgetId.Habits -> HabitsWidget(
+            s.habits, s.week, s.today, s.checks, s.streaks, s.best,
+            onToggle = vm::toggleHabit, onSave = vm::saveHabit, onDelete = vm::deleteHabit,
+            modifier = modifier,
+        )
         WidgetId.Weather -> WeatherWidget(modifier)
     }
 }

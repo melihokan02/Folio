@@ -1,6 +1,7 @@
 package com.okanm.folio.data
 
 import androidx.room.withTransaction
+import com.okanm.folio.data.account.AccountStore
 import com.okanm.folio.data.local.FolioDatabase
 import com.okanm.folio.data.local.HabitCheckEntity
 import com.okanm.folio.data.local.toEntity
@@ -34,11 +35,14 @@ class SampleData @Inject constructor(
     private val db: FolioDatabase,
     private val settings: SettingsRepository,
     private val time: TimeProvider,
+    private val accounts: AccountStore,
 ) {
-    /** İlk açılışta bir kez yükler. */
+    /** Hesabın ilk açılışında bir kez: hesap oluşturulurken istendiyse örnek içeriği yükler. */
     suspend fun seedIfNeeded() {
+        val key = accounts.dataKey
+        if (key == AccountStore.GUEST) return
         if (!settings.current().sampleSeeded) {
-            seed()
+            if (accounts.account(key)?.seedSamples == true) seed()
             settings.setSampleSeeded(true)
         }
     }
@@ -152,7 +156,8 @@ class SampleData @Inject constructor(
         val sessions = listOf(
             session("ss1", "Lineer Cebir · özet çıkarma", today, m(9), 25),
             session("ss2", "Lineer Cebir · alıştırmalar", today, m(9, 30), 25),
-            session("ss3", "Termodinamik · soru 1–4", today, m(13, 30), 25),
+            session("ss3", "Termodinamik · soru 1–4", today.minusDays(1), m(13, 30), 25),
+            session("ss4", "Organik Kimya · mekanizmalar", today.minusDays(2), m(16), 50),
         )
 
         val habits = listOf(
@@ -222,7 +227,9 @@ class SampleData @Inject constructor(
     }
 
     private fun session(id: String, title: String, day: LocalDate, start: Int, mins: Int): FocusSession {
-        val from = time.at(day, start)
+        // Henüz gelmemiş bir saate düşen örnek oturum bir gün öncesine kayar.
+        val at = time.at(day, start)
+        val from = if (at.plusSeconds(mins * 60L).isAfter(time.now())) time.at(day.minusDays(1), start) else at
         return FocusSession(sid(id), title, from, from.plusSeconds(mins * 60L), mins, isSample = true)
     }
 

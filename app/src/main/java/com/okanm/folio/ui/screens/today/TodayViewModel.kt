@@ -13,7 +13,10 @@ import com.okanm.folio.data.settings.DefaultWidgets
 import com.okanm.folio.data.settings.SettingsRepository
 import com.okanm.folio.data.settings.WidgetId
 import com.okanm.folio.domain.model.AgendaEvent
+import com.okanm.folio.domain.bestStreak
+import com.okanm.folio.domain.habitStreak
 import com.okanm.folio.domain.model.Habit
+import com.okanm.folio.domain.model.InkColor
 import com.okanm.folio.domain.model.Kind
 import com.okanm.folio.domain.model.Sketch
 import com.okanm.folio.domain.model.SketchPath
@@ -44,6 +47,10 @@ data class TodayState(
     val habits: List<Habit> = emptyList(),
     val week: List<LocalDate> = emptyList(),
     val checks: Map<String, Set<LocalDate>> = emptyMap(),
+    /** Alışkanlık başına güncel seri (gün). */
+    val streaks: Map<String, Int> = emptyMap(),
+    /** Alışkanlık başına en uzun seri (gün). */
+    val best: Map<String, Int> = emptyMap(),
 ) {
     val done: Int get() = tasks.count { it.done }
     val left: Int get() = tasks.size - done
@@ -94,12 +101,35 @@ class TodayViewModel @Inject constructor(
     val state: StateFlow<TodayState> = combine(
         base,
         habitRepo.habits,
-        habitRepo.checks(week.first(), week.last()),
-    ) { s, habits, checks -> s.copy(habits = habits, checks = checks) }
+        // Seriler haftayla sınırlı değil: son ~13 ayın işaretlerinden hesaplanır.
+        habitRepo.checks(today.minusDays(400), week.last()),
+    ) { s, habits, checks ->
+        s.copy(
+            habits = habits,
+            checks = checks,
+            streaks = habits.associate { it.id to habitStreak(checks[it.id].orEmpty(), today) },
+            best = habits.associate { it.id to bestStreak(checks[it.id].orEmpty()) },
+        )
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TodayState(today, week = week))
 
     fun toggleTask(id: String) = viewModelScope.launch { tasksRepo.toggle(id) }
-    fun toggleHabit(id: String, day: LocalDate) = viewModelScope.launch { habitRepo.toggle(id, day) }
+    fun toggleHabit(id: String, day: LocalDate) = viewModelScope.launch {
+        // Gelecekteki günler işaretlenemez.
+        if (!day.isAfter(today)) habitRepo.toggle(id, day)
+    }
+
+    /** Yeni alışkanlık ([id] null) ya da var olanın adını/rengini günceller. */
+    fun saveHabit(id: String?, name: String, color: InkColor) = viewModelScope.launch {
+        val cur = state.value.habits
+        val existing = cur.firstOrNull { it.id == id }
+        habitRepo.save(
+            existing?.copy(name = name.trim(), color = color)
+                ?: Habit(newId(), name.trim(), color, (cur.maxOfOrNull { it.position } ?: -1) + 1),
+        )
+    }
+
+    fun deleteHabit(id: String) = viewModelScope.launch { habitRepo.delete(id) }
 
     fun addStroke(sketch: Sketch, path: SketchPath) =
         viewModelScope.launch { sketchRepo.update(sketch.copy(paths = sketch.paths + path)) }

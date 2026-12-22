@@ -85,10 +85,10 @@ class ImportViewModel @Inject constructor(
      * Belgeyi nota dönüştürür; [target] null ise [newName] adıyla yeni defter açar.
      * Not ve içe aktarma kaydı oluşturulup not kimliği döner.
      */
-    fun importTo(target: String?, newName: String, onDone: (noteId: String, blocks: Int) -> Unit) {
+    fun importTo(target: String?, newName: String, opts: com.okanm.folio.docs.ImportOptions, onDone: (noteId: String, blocks: Int) -> Unit) {
         val d = doc.value ?: return
         viewModelScope.launch {
-            val converted = docToNote(d) // her aktarımda yeni blok kimlikleri
+            val converted = docToNote(d, opts) // her aktarımda yeni blok kimlikleri
             val nbId = target ?: notebooks.addNotebook(newName.trim().ifEmpty { "İçe Aktarılan" })
             val paper = notebooks.notebooks.first().firstOrNull { it.id == nbId }?.paper ?: Paper.Dotted
             val noteId = notebooks.addNote(nbId, converted.title, paper, converted.blocks)

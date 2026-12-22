@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.okanm.folio.ui.components.rise
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -92,7 +93,10 @@ val DocMimes = arrayOf(
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "text/csv", "text/comma-separated-values", "application/x-iwork-keynote-sffkey", "application/octet-stream",
+    "application/vnd.ms-word.document.macroEnabled.12", "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+    "application/vnd.openxmlformats-officedocument.presentationml.slideshow", "application/vnd.ms-excel.sheet.macroEnabled.12",
+    "application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel",
+    "text/csv", "text/comma-separated-values", "text/tab-separated-values", "application/x-iwork-keynote-sffkey", "application/octet-stream",
     "image/*",
 )
 
@@ -116,7 +120,7 @@ fun ImportScreen(vm: ImportViewModel = hiltViewModel()) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.statusBars).padding(bottom = 140.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 20.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 20.dp).rise(0), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Eyebrow("PDF · Sunum · Word · Tablo · Görsel")
                 Text("Belge İçe Aktar", Modifier.padding(top = 4.dp), style = Folio.type.title.copy(fontSize = 32.sp), color = c.ink)
@@ -129,6 +133,7 @@ fun ImportScreen(vm: ImportViewModel = hiltViewModel()) {
         val shape = RoundedCornerShape(22.dp)
         Column(
             Modifier
+                .rise(1, distance = 26)
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
                 .clip(shape)
@@ -175,7 +180,7 @@ fun ImportScreen(vm: ImportViewModel = hiltViewModel()) {
             Text("tek dokunuş", style = Folio.type.mono, color = c.muted)
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            vm.samples.forEach { d -> SampleRow(d) { vm.open(d) } }
+            vm.samples.forEachIndexed { i, d -> Box(Modifier.rise(2 + i)) { SampleRow(d) { vm.open(d) } } }
         }
 
         /* ---------- Son aktarılanlar ---------- */
@@ -184,7 +189,7 @@ fun ImportScreen(vm: ImportViewModel = hiltViewModel()) {
                 Text("Son Aktarılanlar", Modifier.weight(1f), fontFamily = FolioFonts.Serif, fontWeight = FontWeight.Medium, fontSize = 19.sp, color = c.ink)
                 Text("${lib.recent.size}", style = Folio.type.mono, color = c.muted)
             }
-            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp))) {
+            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().rise(5).clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp))) {
                 lib.recent.forEachIndexed { i, r ->
                     if (i > 0) Hairline()
                     val nb = lib.notebooks.firstOrNull { it.id == r.notebookId }
@@ -303,7 +308,12 @@ private val TypeLabel = mapOf(
 private fun androidx.compose.foundation.layout.ColumnScope.ImportContent(doc: ImportedDoc, vm: ImportViewModel, onClose: () -> Unit, onDone: (String, Int) -> Unit) {
     val c = Folio.colors
     val lib by vm.library.collectAsStateWithLifecycle()
-    val preview = remember(doc) { docToNote(doc) }
+    var opts by remember(doc) { mutableStateOf(com.okanm.folio.docs.ImportOptions()) }
+    val preview = remember(doc, opts) { docToNote(doc, opts) }
+    val hasPageImages = doc.pages?.any { it.image != null } == true
+    val hasImages = doc.pages?.any { p -> p.blocks.any { it is com.okanm.folio.docs.DocBlock.Image } } == true ||
+        doc.slides?.any { it.image != null || it.images.isNotEmpty() } == true
+    val hasNotes = doc.slides?.any { s -> s.notes.any { it.isNotBlank() } } == true
     var target by remember(doc) { mutableStateOf<String?>(lib.activeNotebookId ?: lib.notebooks.firstOrNull()?.id) }
     var isNew by remember(doc) { mutableStateOf(lib.notebooks.isEmpty()) }
     var newName by remember(doc) { mutableStateOf(baseName(doc.name).take(16)) }
@@ -363,6 +373,47 @@ private fun androidx.compose.foundation.layout.ColumnScope.ImportContent(doc: Im
             }
         }
 
+        if (hasPageImages || hasImages || hasNotes) {
+            Label("Aktarılacaklar", top = 24)
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.bg).border(1.dp, c.line, RoundedCornerShape(16.dp)),
+            ) {
+                if (hasPageImages) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        Text("Sayfa görüntüleri", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.ink)
+                        Text(
+                            when (opts.pageImages) {
+                                com.okanm.folio.docs.PageImages.Auto -> "Yalnızca taranmış ya da çoğunlukla görsel olan sayfalar"
+                                com.okanm.folio.docs.PageImages.All -> "Her sayfanın özgün görünümü metnin yanına eklenir"
+                                com.okanm.folio.docs.PageImages.None -> "Yalnızca metin, tablo ve şekiller aktarılır"
+                            },
+                            Modifier.padding(top = 2.dp), fontSize = 12.5.sp, fontFamily = FolioFonts.Sans, color = c.muted,
+                        )
+                        Row(Modifier.padding(top = 10.dp).fillMaxWidth().clip(CircleShape).background(c.sunken.copy(alpha = 0.6f)).padding(3.dp)) {
+                            com.okanm.folio.docs.PageImages.entries.forEach { m ->
+                                val on = opts.pageImages == m
+                                Text(
+                                    m.label,
+                                    Modifier.weight(1f).clip(CircleShape).background(if (on) c.surface else androidx.compose.ui.graphics.Color.Transparent)
+                                        .pressable({ opts = opts.copy(pageImages = m) }, 0.97f).padding(vertical = 7.dp),
+                                    fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, fontFamily = FolioFonts.Sans,
+                                    color = if (on) c.ink else c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (hasImages) {
+                    if (hasPageImages) Hairline()
+                    OptionSwitch("Görseller ve şekiller", "Belgedeki resimler, grafikler, diyagramlar", opts.images) { opts = opts.copy(images = it) }
+                }
+                if (hasNotes) {
+                    if (hasPageImages || hasImages) Hairline()
+                    OptionSwitch("Konuşmacı notları", "Her slaytın altına madde olarak", opts.notes) { opts = opts.copy(notes = it) }
+                }
+            }
+        }
+
         Label("Korunacaklar", top = 24)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             KeepBadge(Lucide.Sigma, "Metin & Formüller Korunur", stats.text + stats.formula > 0)
@@ -411,13 +462,25 @@ private fun androidx.compose.foundation.layout.ColumnScope.ImportContent(doc: Im
         OutlineButton("Vazgeç", onClose)
         Row(
             Modifier.weight(1f).height(48.dp).clip(CircleShape).background(c.accent).pressable({
-                vm.importTo(if (isNew) null else target, newName, onDone)
+                vm.importTo(if (isNew) null else target, newName, opts, onDone)
             }, 0.98f),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Lucide.FilePlus2, size = 17.dp, strokeWidth = 1.75f, tint = c.onAccent)
             Text("  Nota Ekle", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.onAccent)
         }
+    }
+}
+
+@Composable
+private fun OptionSwitch(title: String, desc: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    val c = Folio.colors
+    Row(Modifier.fillMaxWidth().pressable({ onChange(!on) }, 0.99f).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.ink)
+            Text(desc, Modifier.padding(top = 2.dp), fontSize = 12.5.sp, fontFamily = FolioFonts.Sans, color = c.muted)
+        }
+        com.okanm.folio.ui.components.FolioSwitch(on, onChange, title)
     }
 }
 

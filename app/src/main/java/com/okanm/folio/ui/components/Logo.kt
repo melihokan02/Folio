@@ -18,6 +18,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,9 +40,20 @@ private val FoldPath = PathParser().parsePathString("M39 13v5.5a2.5 2.5 0 0 0 2.
 private val FStem = PathParser().parsePathString("M26 45c1.6-7 2.8-15.5 6.4-20.2 2.2-2.9 5.6-3 6.4-1.2").toPath()
 private val FBar = PathParser().parsePathString("M25 33.5l11.5-1.2").toPath()
 
-/** Folio işareti: kıvrık köşeli noktalı sayfa ve elle çizilmiş "f". 64×64 tasarım alanı. */
+/**
+ * Folio işareti: kıvrık köşeli noktalı sayfa ve elle çizilmiş "f". 64×64 tasarım alanı.
+ * Animasyon için: [ink] 0→1 "f"yi mürekkeple yazar ve gül noktasını düşürür, [sheet] arka sayfayı
+ * yelpazeler, [dots] noktalı kâğıdı sırayla belirtir, [shine] (−1..2) yüzeyden geçen ışık.
+ */
 @Composable
-fun LogoMark(modifier: Modifier = Modifier, size: Dp = 64.dp) {
+fun LogoMark(
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+    ink: Float = 1f,
+    sheet: Float = 1f,
+    dots: Float = 1f,
+    shine: Float = -1f,
+) {
     Canvas(modifier.size(size).semantics { contentDescription = "Folio" }) {
         val k = this.size.minDimension / 64f
         scale(k, k, Offset.Zero) {
@@ -47,20 +62,52 @@ fun LogoMark(modifier: Modifier = Modifier, size: Dp = 64.dp) {
                 size = Size(64f, 64f),
                 cornerRadius = CornerRadius(18f),
             )
-            rotate(-9f, Offset(32f, 32f)) {
-                drawRoundRect(Color.White.copy(alpha = 0.28f), Offset(17f, 12f), Size(30f, 40f), CornerRadius(5f))
+            if (sheet > 0f) {
+                rotate(-9f * sheet, Offset(32f, 32f)) {
+                    drawRoundRect(Color.White.copy(alpha = 0.28f * sheet), Offset(17f, 12f), Size(30f, 40f), CornerRadius(5f))
+                }
             }
             drawPath(PagePath, Color(0xFFFFFEFC))
             drawPath(FoldPath, Color(0xFFE4E0D8))
             for (y in 0 until 4) for (x in 0 until 3) {
-                drawCircle(Color(0xFFD7D2C9), 0.9f, Offset(22f + x * 7, 24f + y * 7))
+                val i = y * 3 + x
+                val d = dots.phase(i / 14f, (i + 3) / 14f)
+                if (d > 0f) drawCircle(Color(0xFFD7D2C9).copy(alpha = d), 0.9f * d, Offset(22f + x * 7, 24f + y * 7))
             }
-            val ink = Stroke(3.2f, cap = StrokeCap.Round)
-            drawPath(FStem, Color(0xFF1D1C24), style = ink)
-            drawPath(FBar, Color(0xFF1D1C24), style = ink)
-            drawCircle(Color(0xFFE0567C), 3.6f, Offset(42.5f, 43.5f))
+            val pen = Stroke(3.2f, cap = StrokeCap.Round)
+            val inkColor = Color(0xFF1D1C24)
+            val stem = FolioEase.InOut.transform(ink.phase(0f, 0.6f))
+            val bar = FolioEase.InOut.transform(ink.phase(0.56f, 0.8f))
+            if (stem >= 1f) drawPath(FStem, inkColor, style = pen) else if (stem > 0f) drawPath(trim(FStem, stem), inkColor, style = pen)
+            if (bar >= 1f) drawPath(FBar, inkColor, style = pen) else if (bar > 0f) drawPath(trim(FBar, bar), inkColor, style = pen)
+            val dot = ink.phase(0.78f, 1f)
+            if (dot > 0f) {
+                // Gül noktası yukarıdan düşüp hafifçe sekerek oturur.
+                val r = 3.6f * FolioEase.Back.transform(dot)
+                drawCircle(Color(0xFFE0567C), r, Offset(42.5f, 43.5f - 6f * (1f - dot) * (1f - dot)))
+            }
+            if (shine > -1f && shine < 2f) {
+                val x = shine * 64f
+                drawRoundRect(
+                    Brush.linearGradient(
+                        listOf(Color.White.copy(alpha = 0f), Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0f)),
+                        Offset(x - 18f, 0f), Offset(x + 18f, 64f),
+                    ),
+                    size = Size(64f, 64f),
+                    cornerRadius = CornerRadius(18f),
+                )
+            }
         }
     }
+}
+
+/** Yolun baştan [t] kadarlık kısmı — kalemin yazdığı kadar. */
+private fun trim(path: Path, t: Float): Path {
+    val m = PathMeasure()
+    m.setPath(path, false)
+    val out = Path()
+    m.getSegment(0f, m.length * t, out, true)
+    return out
 }
 
 @Composable
@@ -68,17 +115,36 @@ fun Logo(modifier: Modifier = Modifier, size: Dp = 72.dp) {
     val c = Folio.colors
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         LogoMark(Modifier.floatShadow(RoundedCornerShape(22.dp), c), size)
-        Text(
-            "Folio",
-            Modifier.padding(top = 16.dp),
-            fontFamily = FolioFonts.Serif,
-            fontStyle = FontStyle.Italic,
-            fontWeight = FontWeight.Medium,
-            fontSize = 40.sp,
-            lineHeight = 40.sp,
-            letterSpacing = (-0.02).em,
-            color = c.ink,
-        )
+        Wordmark(Modifier.padding(top = 16.dp))
         HandNote("dijital kırtasiye, modüler planlayıcı")
     }
 }
+
+/** "Folio" yazısı; [reveal] 0→1 soldan sağa yazılır gibi açılır. */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier, reveal: Float = 1f, fontSize: Float = 40f) {
+    Text(
+        "Folio",
+        modifier.revealX(reveal),
+        fontFamily = FolioFonts.Serif,
+        fontStyle = FontStyle.Italic,
+        fontWeight = FontWeight.Medium,
+        fontSize = fontSize.sp,
+        lineHeight = fontSize.sp,
+        letterSpacing = (-0.02).em,
+        color = Folio.colors.ink,
+    )
+}
+
+/**
+ * Soldan sağa açılan kırpma — el yazısının yazılması gibi.
+ * Kenar yumuşak değil keskin; yazı hızla aktığı için göz bunu kalem ucu olarak algılar.
+ */
+fun Modifier.revealX(progress: Float): Modifier =
+    if (progress >= 1f) this else drawWithContent {
+        if (progress <= 0f) return@drawWithContent
+        // İtalik harflerin taşan kuyrukları kesilmesin diye pay bırakılır.
+        clipRect(left = -size.height, top = -size.height, right = size.width * progress + 2f, bottom = size.height * 2) {
+            this@drawWithContent.drawContent()
+        }
+    }

@@ -11,18 +11,16 @@ import android.provider.OpenableColumns
 import com.okanm.folio.data.newId
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.w3c.dom.Document
-import org.w3c.dom.Element
-import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -30,17 +28,19 @@ import java.util.Locale
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
-import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.abs
 import kotlin.math.max
 
 /**
  * Belge ayrıştırıcı — tamamen cihazda çalışır, hiçbir şey yüklenmez (prototipteki parseDoc.ts).
  * Çıkarılan görseller ve PDF sayfa görüntüleri uygulamanın iç belleğine
- * (`files/imports/<belge>/`) yazılır; notlar bu dosyalara yol ile başvurur.
+ * (hesabın `imports/<belge>/` klasörüne) yazılır; notlar bu dosyalara yol ile başvurur.
  */
 @Singleton
-class DocParser @Inject constructor(@ApplicationContext private val context: Context) {
+class DocParser @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val accounts: com.okanm.folio.data.account.AccountStore,
+) {
     private val tr = Locale.forLanguageTag("tr")
 
     suspend fun parse(uri: Uri): ImportedDoc = withContext(Dispatchers.IO) {
@@ -48,7 +48,7 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
         val ext = extOf(name).ifEmpty { context.contentResolver.getType(uri)?.substringAfter('/') ?: "" }
         val kind = kindFromExt(ext)
         val id = newId()
-        val dir = File(context.filesDir, "imports/$id").apply { mkdirs() }
+        val dir = File(accounts.importsDir(), id).apply { mkdirs() }
         val base = ImportedDoc(
             id, name, ext, kind, size,
             modified = DateTimeFormatter.ofPattern("dd.MM.yyyy", tr).format(Instant.now().atZone(ZoneId.systemDefault())),
@@ -65,9 +65,14 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
                     base.copy(image = DocImage(f.absolutePath, o.outWidth, o.outHeight))
                 }
-                ext == "csv" -> base.copy(sheets = listOf(DocSheet(baseName(name), parseCsv(bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")))))
-                kind == DocKind.Pdf -> runCatching { base.copy(pages = parsePdf(bytes, dir)) }
-                    .getOrElse { fallback("Bu PDF çözümlenemedi (şifreli ya da bozuk olabilir).") }
+                ext == "csv" || ext == "tsv" -> {
+                    val rows = parseCsv(Ooxml.decodeText(bytes))
+                    base.copy(sheets = listOf(DocSheet(baseName(name), rows)))
+                }
+                kind == DocKind.Pdf -> runCatching {
+                    val (pages, remark) = parsePdf(bytes, dir)
+                    base.copy(pages = pages, remark = remark)
+                }.getOrElse { fallback("Bu PDF çözümlenemedi (şifreli ya da bozuk olabilir).") }
                 ext == "key" -> {
                     val zip = unzip(bytes)
                     val preview = listOf("preview.jpg", "QuickLook/Thumbnail.jpg", "preview-web.jpg").firstOrNull { it in zip }
@@ -81,9 +86,17 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
                         )
                     }
                 }
-                ext == "docx" -> base.copy(pages = parseDocx(unzip(bytes), dir))
-                ext == "pptx" -> base.copy(slides = parsePptx(unzip(bytes), dir))
-                ext == "xlsx" -> base.copy(sheets = parseXlsx(unzip(bytes)))
+                ext in setOf("docx", "docm", "dotx") -> unzip(bytes).let { z -> base.copy(pages = Ooxml.docx(z, sink(z, dir))) }
+                ext in setOf("pptx", "pptm", "ppsx") -> unzip(bytes).let { z ->
+                    val r = Ooxml.pptx(z, sink(z, dir))
+                    base.copy(slides = r.slides, remark = r.remark)
+                }
+                ext in setOf("xlsx", "xlsm") -> {
+                    val r = Ooxml.xlsx(unzip(bytes))
+                    if (r.sheets.isEmpty()) fallback("Tabloda aktarılacak dolu hücre bulunamadı.")
+                    else base.copy(sheets = r.sheets, remark = r.remark)
+                }
+                ext in setOf("doc", "ppt", "xls") -> fallback("Eski Office biçimi (.$ext) cihazda okunamıyor; dosyayı .${ext}x olarak kaydedip yeniden dene.")
                 else -> fallback("Bu dosya türü önizlenemiyor; dosya bilgileri gösteriliyor.")
             }
         } catch (_: Throwable) {
@@ -103,7 +116,7 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
         return name to size
     }
 
-    /* ---------- Zip + XML yardımcıları ---------- */
+    /* ---------- Zip ---------- */
 
     private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
         val out = HashMap<String, ByteArray>()
@@ -114,7 +127,7 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
                 if (!e.isDirectory) {
                     val data = z.readBytes()
                     total += data.size
-                    if (total > 200L * 1024 * 1024) error("arşiv çok büyük")
+                    if (total > 300L * 1024 * 1024) error("arşiv çok büyük")
                     out[e.name.removePrefix("/")] = data
                 }
             }
@@ -122,205 +135,68 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
         return out
     }
 
-    private fun xml(bytes: ByteArray?): Document? = bytes?.let {
-        DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(ByteArrayInputStream(it))
-    }
-
-    private fun Node.all(local: String): List<Element> {
-        val list = when (this) {
-            is Document -> getElementsByTagNameNS("*", local)
-            is Element -> getElementsByTagNameNS("*", local)
-            else -> return emptyList()
-        }
-        return (0 until list.length).map { list.item(it) as Element }
-    }
-
-    private fun Element.children(): List<Element> =
-        (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
-
-    private fun Element.attr(qname: String): String = getAttribute(qname) ?: ""
-    private fun Node.text(): String = all("t").joinToString("") { it.textContent ?: "" }
-
-    private fun resolvePath(base: String, target: String): String {
-        if (target.startsWith("/")) return target.removePrefix("/")
-        val parts = base.split('/').dropLast(1).toMutableList()
-        for (seg in target.split('/')) when (seg) {
-            ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
-            ".", "" -> Unit
-            else -> parts += seg
-        }
-        return parts.joinToString("/")
-    }
-
-    private data class Rel(val target: String, val type: String)
-
-    private fun rels(zip: Map<String, ByteArray>, path: String): Map<String, Rel> {
-        val dir = path.substringBeforeLast('/', "")
-        val file = path.substringAfterLast('/')
-        val doc = xml(zip["$dir/_rels/$file.rels"]) ?: return emptyMap()
-        return doc.all("Relationship").associate { it.attr("Id") to Rel(resolvePath(path, it.attr("Target")), it.attr("Type")) }
-    }
-
-    private fun saveImage(zip: Map<String, ByteArray>, target: String?, dir: File): String? {
-        val data = target?.let { zip[it] } ?: return null
+    /**
+     * Arşivdeki görseli hesabın içe aktarma klasörüne yazar. Çizilemeyen biçimler (emf, wmf, tiff…)
+     * ve simge boyutundaki süsler (madde imleri, ayraçlar) atlanır.
+     */
+    private fun sink(zip: Map<String, ByteArray>, dir: File) = ImageSink { target ->
+        val data = zip[target] ?: return@ImageSink null
+        val ext = target.substringAfterLast('.', "").lowercase()
+        if (ext !in setOf("png", "jpg", "jpeg", "gif", "bmp", "webp")) return@ImageSink null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, o)
+        if (o.outWidth < 48 || o.outHeight < 48) return@ImageSink null
         val f = File(dir, "${newId().take(8)}-${target.substringAfterLast('/')}")
         f.writeBytes(data)
-        return f.absolutePath
-    }
-
-    /* ---------- DOCX ---------- */
-
-    private fun parseDocx(zip: Map<String, ByteArray>, dir: File): List<DocPage> {
-        val path = "word/document.xml"
-        val doc = xml(zip[path]) ?: error("document.xml yok")
-        val relMap = rels(zip, path)
-        val body = doc.all("body").firstOrNull() ?: return emptyList()
-        val pages = mutableListOf(mutableListOf<DocBlock>())
-        var sawTitle = false
-        for (node in body.children()) {
-            val cur = pages.last()
-            if (node.localName == "tbl") {
-                val rows = node.all("tr").map { tr -> tr.all("tc").map { it.text().trim() } }
-                if (rows.isNotEmpty()) cur += DocBlock.Table(rows)
-                continue
-            }
-            if (node.localName != "p") continue
-            if (node.all("br").any { it.attr("w:type") == "page" }) pages.add(mutableListOf())
-            for (blip in node.all("blip")) {
-                saveImage(zip, relMap[blip.attr("r:embed")]?.target, dir)?.let { pages.last() += DocBlock.Image(it) }
-            }
-            val text = node.text().trim()
-            if (text.isEmpty()) continue
-            val style = node.all("pStyle").firstOrNull()?.attr("w:val") ?: ""
-            val list = node.all("numPr").isNotEmpty() || style.contains("List", true)
-            val target = pages.last()
-            when {
-                Regex("^(Title|Heading1|Başlık1)$", RegexOption.IGNORE_CASE).matches(style) ||
-                    (style.startsWith("Heading", true) && !sawTitle && style.endsWith("1")) -> {
-                    target += if (sawTitle) DocBlock.H2(text) else DocBlock.H1(text)
-                    sawTitle = true
-                }
-                Regex("^(Heading|Başlık)\\d", RegexOption.IGNORE_CASE).containsMatchIn(style) || style.equals("Subtitle", true) -> target += DocBlock.H2(text)
-                list -> target += DocBlock.Bullet(text)
-                else -> target += DocBlock.P(text)
-            }
-        }
-        // Sayfa sonu olmayan belgeler uzunluğa göre sayfalanır.
-        val flat = pages.filter { it.isNotEmpty() }
-        val paged = if (flat.size > 1) flat else (flat.firstOrNull() ?: emptyList()).chunked(14).ifEmpty { listOf(emptyList()) }
-        return paged.map { DocPage(it) }
-    }
-
-    /* ---------- PPTX ---------- */
-
-    private fun parsePptx(zip: Map<String, ByteArray>, dir: File): List<DocSlide> {
-        val slidePaths = zip.keys.filter { Regex("^ppt/slides/slide\\d+\\.xml$").matches(it) }
-            .sortedBy { Regex("\\d+").findAll(it).last().value.toInt() }
-        val slides = mutableListOf<DocSlide>()
-        for (path in slidePaths) {
-            val doc = xml(zip[path]) ?: continue
-            val relMap = rels(zip, path)
-            var title = ""
-            val bullets = mutableListOf<String>()
-            for (sp in doc.all("sp")) {
-                val ph = sp.all("ph").firstOrNull()?.attr("type") ?: ""
-                val paras = sp.all("p").map { it.text().trim() }.filter { it.isNotEmpty() }
-                if (paras.isEmpty()) continue
-                if (title.isEmpty() && (ph == "title" || ph == "ctrTitle")) title = paras.joinToString(" ")
-                else if (ph != "sldNum" && ph != "dt" && ph != "ftr") bullets += paras
-            }
-            if (title.isEmpty() && bullets.isNotEmpty()) title = bullets.removeAt(0)
-            val image = doc.all("blip").firstOrNull()?.let { saveImage(zip, relMap[it.attr("r:embed")]?.target, dir) }
-            val notes = mutableListOf<String>()
-            relMap.values.firstOrNull { it.type.endsWith("/notesSlide") }?.let { r ->
-                xml(zip[r.target])?.all("sp")?.forEach { sp ->
-                    if ((sp.all("ph").firstOrNull()?.attr("type") ?: "") == "body") {
-                        notes += sp.all("p").map { it.text().trim() }.filter { it.isNotEmpty() }
-                    }
-                }
-            }
-            slides += DocSlide(
-                title.ifEmpty { "Slayt ${slides.size + 1}" }, bullets, notes, image = image,
-                titleLayout = slides.isEmpty() && bullets.size <= 2,
-            )
-        }
-        return slides
-    }
-
-    /* ---------- XLSX / CSV ---------- */
-
-    private fun colIndex(ref: String): Int {
-        var n = 0
-        for (ch in ref.filter { it.isLetter() }.uppercase()) n = n * 26 + (ch - 'A' + 1)
-        return n - 1
-    }
-
-    private val numFmt = DecimalFormat("#,##0.####", DecimalFormatSymbols(tr))
-    private fun fmtNum(v: String): String = v.toDoubleOrNull()?.let { numFmt.format(it) } ?: v
-
-    private fun parseXlsx(zip: Map<String, ByteArray>): List<DocSheet> {
-        val strings = xml(zip["xl/sharedStrings.xml"])?.all("si")?.map { si -> si.all("t").joinToString("") { it.textContent ?: "" } }.orEmpty()
-        val wbPath = "xl/workbook.xml"
-        val wb = xml(zip[wbPath]) ?: return emptyList()
-        val relMap = rels(zip, wbPath)
-        val sheets = mutableListOf<DocSheet>()
-        for (sh in wb.all("sheet").take(8)) {
-            val doc = xml(relMap[sh.attr("r:id")]?.target?.let { zip[it] }) ?: continue
-            val rows = sortedMapOf<Int, MutableMap<Int, String>>()
-            for ((i, row) in doc.all("row").take(300).withIndex()) {
-                val r = row.attr("r").toIntOrNull()?.minus(1) ?: i
-                val cells = HashMap<Int, String>()
-                for (c in row.all("c")) {
-                    val ci = colIndex(c.attr("r").ifEmpty { "A1" })
-                    if (ci > 40) continue
-                    val t = c.attr("t")
-                    val v = c.all("v").firstOrNull()?.textContent ?: ""
-                    cells[ci] = when (t) {
-                        "s" -> strings.getOrElse(v.toIntOrNull() ?: -1) { "" }
-                        "inlineStr" -> c.text()
-                        "b" -> if (v == "1") "DOĞRU" else "YANLIŞ"
-                        "str" -> v
-                        else -> fmtNum(v)
-                    }
-                }
-                rows[r] = cells
-            }
-            val dense = rows.values.filter { m -> m.values.any { it.isNotEmpty() } }
-            val width = max(1, (dense.maxOfOrNull { (it.keys.maxOrNull() ?: 0) + 1 } ?: 1))
-            sheets += DocSheet(
-                sh.attr("name").ifEmpty { "Sayfa ${sheets.size + 1}" },
-                dense.map { m -> (0 until width).map { m[it] ?: "" } },
-            )
-        }
-        return sheets
+        f.absolutePath
     }
 
     /* ---------- PDF ---------- */
 
-    private data class Line(val y: Float, val h: Float, var text: String)
-
     /** Konumlu metin parçalarından satırları kurar (pdf.js ile aynı yaklaşım). */
     private class LineStripper : PDFTextStripper() {
-        val lines = mutableListOf<Line>()
+        val lines = mutableListOf<PdfLine>()
         override fun writeString(text: String, positions: MutableList<TextPosition>) {
             if (text.isBlank() || positions.isEmpty()) return
             val p = positions.first()
             val y = p.yDirAdj
             // PdfBox'ın glif yüksekliği yazı boyutundan küçüktür; satır aralığı kıyası için punto esas alınır.
             val h = max(p.heightDir, p.fontSizeInPt)
-            val line = lines.firstOrNull { abs(it.y - y) < h * 0.5f }
-            if (line != null) line.text += (if (line.text.endsWith(" ")) "" else " ") + text
-            else lines += Line(y, h, text)
+            val i = lines.indexOfFirst { abs(it.y - y) < it.h * 0.5f }
+            if (i >= 0) {
+                val line = lines[i]
+                lines[i] = line.copy(text = line.text + (if (line.text.endsWith(" ")) "" else " ") + text)
+            } else {
+                lines += PdfLine(y, h, text)
+            }
         }
     }
 
-    private fun parsePdf(bytes: ByteArray, dir: File): List<DocPage> {
+    private data class PdfImg(val key: String, val x: PDImageXObject)
+
+    /** Sayfadaki gömülü görseller (form nesnelerinin içindekiler dahil). */
+    private fun pageImages(res: PDResources?, depth: Int = 0): List<PdfImg> {
+        if (res == null || depth > 2) return emptyList()
+        val out = mutableListOf<PdfImg>()
+        for (n in res.xObjectNames) {
+            when (val x = runCatching { res.getXObject(n) }.getOrNull()) {
+                is PDImageXObject -> out += PdfImg("${x.width}x${x.height}:${x.cosObject.length}", x)
+                is PDFormXObject -> out += pageImages(x.resources, depth + 1)
+                else -> Unit
+            }
+        }
+        return out
+    }
+
+    private fun parsePdf(bytes: ByteArray, dir: File): Pair<List<DocPage>, String?> {
         val src = File(dir, "source.pdf").apply { writeBytes(bytes) }
+        var total = 0
         // 1) Sayfa görüntüleri — Android'in yerleşik PDF çizicisi.
         val images = mutableListOf<String>()
         ParcelFileDescriptor.open(src, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
             PdfRenderer(pfd).use { r ->
-                for (i in 0 until minOf(r.pageCount, 40)) {
+                total = r.pageCount
+                for (i in 0 until minOf(r.pageCount, MaxPdfPages)) {
                     r.openPage(i).use { page ->
                         val w = minOf(1200, (page.width * 2.0).toInt())
                         val h = (w.toFloat() * page.height / page.width).toInt()
@@ -335,49 +211,55 @@ class DocParser @Inject constructor(@ApplicationContext private val context: Con
                 }
             }
         }
-        // 2) Metin — PdfBox; satırlar dikey boşluklara göre paragraflara, büyük satırlar başlıklara.
-        val texts = runCatching {
+        // 2) Metin ve gömülü şekiller — PdfBox.
+        var lines: List<List<PdfLine>> = List(images.size) { emptyList() }
+        val figures = MutableList(images.size) { mutableListOf<String>() }
+        runCatching {
             PDFBoxResourceLoader.init(context)
             PDDocument.load(src).use { pdf ->
-                (1..minOf(pdf.numberOfPages, images.size)).map { n ->
-                    val s = LineStripper().apply { sortByPosition = true; startPage = n; endPage = n }
-                    s.getText(pdf)
-                    s.lines.sortedBy { it.y }
+                val n = minOf(pdf.numberOfPages, images.size)
+                lines = (1..n).map { k ->
+                    runCatching {
+                        val s = LineStripper().apply { sortByPosition = true; startPage = k; endPage = k }
+                        s.getText(pdf)
+                        s.lines.toList()
+                    }.getOrDefault(emptyList())
+                }
+                // Her sayfada (ya da sayfaların çoğunda) tekrar eden görseller logo/arka plandır → atlanır.
+                val perPage = (0 until n).map { i -> runCatching { pageImages(pdf.getPage(i).resources) }.getOrDefault(emptyList()) }
+                val seen = HashMap<String, Int>()
+                perPage.forEach { list -> list.map { it.key }.toSet().forEach { seen[it] = (seen[it] ?: 0) + 1 } }
+                val logoAt = max(3, (n * 0.4).toInt())
+                var saved = 0
+                perPage.forEachIndexed { i, list ->
+                    for (img in list.distinctBy { it.key }) {
+                        if (saved >= 80) break
+                        val x = img.x
+                        if (x.width < 120 || x.height < 80 || x.width * x.height < 24_000) continue
+                        if ((seen[img.key] ?: 0) >= logoAt) continue
+                        val bmp = runCatching { x.image }.getOrNull() ?: continue
+                        val f = File(dir, "fig-${i + 1}-${newId().take(6)}.jpg")
+                        runCatching {
+                            val flat = Bitmap.createBitmap(bmp.width, bmp.height, Bitmap.Config.ARGB_8888)
+                            android.graphics.Canvas(flat).apply { drawColor(Color.WHITE); drawBitmap(bmp, 0f, 0f, null) }
+                            f.outputStream().use { flat.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                            flat.recycle()
+                        }.onSuccess { figures[i] += f.absolutePath; saved++ }
+                        bmp.recycle()
+                    }
                 }
             }
-        }.getOrDefault(List(images.size) { emptyList() })
-
-        var sawTitle = false
-        val bulletRx = Regex("^[•●▪\\-–]\\s")
-        // Gövde yazı boyutu tüm belgeden bulunur; az satırlı sayfada başlık kendi eşiğini yükseltmesin.
-        val all = texts.flatten().map { it.h }.sorted()
-        val median = all.getOrElse(all.size / 2) { 10f }
-        return images.mapIndexed { i, img ->
-            val lines = texts.getOrElse(i) { emptyList() }
-            val blocks = mutableListOf<DocBlock>()
-            val para = StringBuilder()
-            var prev: Line? = null
-            fun flush() {
-                val t = para.toString().trim()
-                if (t.isNotEmpty()) blocks += if (bulletRx.containsMatchIn(t)) DocBlock.Bullet(t.replace(bulletRx, "").trim()) else DocBlock.P(t)
-                para.clear()
-            }
-            for (l in lines) {
-                if (l.h > median * 1.25f && l.text.length < 120) {
-                    flush()
-                    blocks += if (sawTitle) DocBlock.H2(l.text.trim()) else DocBlock.H1(l.text.trim())
-                    sawTitle = true
-                } else {
-                    val p = prev
-                    if (p != null && (l.y - p.y > l.h * 1.7f || bulletRx.containsMatchIn(l.text))) flush()
-                    if (para.isNotEmpty()) para.append(' ')
-                    para.append(l.text.trim())
-                }
-                prev = l
-            }
-            flush()
-            DocPage(blocks, img)
         }
+        val blocks = PdfLayout.blocks(lines)
+        val pages = images.mapIndexed { i, img ->
+            DocPage(blocks.getOrElse(i) { emptyList() } + figures[i].map { DocBlock.Image(it) }, img)
+        }
+        val remark = if (total > MaxPdfPages) "Belgenin ilk $MaxPdfPages sayfası aktarıldı (toplam $total)." else null
+        return pages to remark
+    }
+
+    companion object {
+        const val MaxPdfPages = 150
     }
 }
 
@@ -409,7 +291,7 @@ fun parseCsv(text: String): List<List<String>> {
         i++
     }
     if (cell.isNotEmpty() || row.isNotEmpty()) rows += row + cell.toString().trim()
-    val dense = rows.filter { r -> r.any { it.isNotEmpty() } }.take(500)
+    val dense = rows.filter { r -> r.any { it.isNotEmpty() } }.take(Ooxml.MaxRows)
     val width = max(1, dense.maxOfOrNull { it.size } ?: 1)
     return dense.map { r -> (0 until width).map { r.getOrElse(it) { "" } } }
 }

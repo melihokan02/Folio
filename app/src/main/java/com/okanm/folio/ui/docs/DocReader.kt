@@ -237,6 +237,12 @@ private fun SlidesView(doc: ImportedDoc) {
         ) {
             slides.getOrNull(i)?.let { sl ->
                 Box(Modifier.widthIn(max = 720.dp)) { SlideCard(sl, i + 1, total = slides.size) }
+                if (sl.tables.isNotEmpty() || sl.images.isNotEmpty()) {
+                    Column(Modifier.padding(top = 16.dp).widthIn(max = 720.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        sl.tables.forEach { DocBlockView(com.okanm.folio.docs.DocBlock.Table(it), word = false, em = 14f) }
+                        sl.images.forEach { DocBlockView(com.okanm.folio.docs.DocBlock.Image(it), word = false, em = 14f) }
+                    }
+                }
                 if (sl.notes.isNotEmpty()) {
                     Column(Modifier.padding(top = 16.dp).widthIn(max = 720.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(16.dp)).padding(16.dp)) {
                         Text("KONUŞMACI NOTLARI", fontFamily = FolioFonts.Mono, fontSize = 10.sp, color = c.muted)

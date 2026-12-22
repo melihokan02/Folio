@@ -44,7 +44,7 @@ class FocusService : LifecycleService() {
             observing = true
             lifecycleScope.launch {
                 timer.state.collect { st ->
-                    if (!st.running && st.pausedLeftSec == st.totalSec) {
+                    if (st.idle) {
                         // Sıfırlandı ya da süre doldu: servis kapanır.
                         ServiceCompat.stopForeground(this@FocusService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -99,7 +99,7 @@ object FocusNotifications {
 
     fun ongoing(context: Context, s: TimerState) = NotificationCompat.Builder(context, CH_TIMER)
         .setSmallIcon(R.drawable.ic_stat_focus)
-        .setContentTitle(if (s.mode == FocusMode.Focus) "Odaklanıyorsun" else s.mode.label)
+        .setContentTitle(if (s.mode.focus) "Odaklanıyorsun · ${s.totalSec / 60} dk" else s.mode.label)
         .setContentText(
             if (s.running) "Bitişe kalan süre" else "Duraklatıldı · %02d:%02d kaldı".format(s.pausedLeftSec / 60, s.pausedLeftSec % 60),
         )

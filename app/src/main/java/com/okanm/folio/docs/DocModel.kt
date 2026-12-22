@@ -47,6 +47,20 @@ data class DocSlide(
     val figure: String? = null,
     val image: String? = null,
     val titleLayout: Boolean = false,
+    /** İlk görselden sonraki görseller (slayttaki sırayla). */
+    val images: List<String> = emptyList(),
+    /** Slayttaki tablolar (satır × hücre). */
+    val tables: List<List<List<String>>> = emptyList(),
+)
+
+/** PDF sayfalarının özgün görüntüsü nota ne zaman eklenir. */
+enum class PageImages(val label: String) { Auto("Otomatik"), All("Tümü"), None("Hiçbiri") }
+
+/** "Nota Ekle" seçenekleri — kullanıcı neyin aktarılacağını seçer. */
+data class ImportOptions(
+    val pageImages: PageImages = PageImages.Auto,
+    val images: Boolean = true,
+    val notes: Boolean = true,
 )
 
 data class DocSheet(val name: String, val rows: List<List<String>>, val summaryFrom: Int? = null)
@@ -73,9 +87,9 @@ val FormatList = listOf(".pdf", ".pptx", ".key", ".docx", ".xlsx", ".csv", ".png
 
 fun kindFromExt(ext: String): DocKind = when (ext.lowercase()) {
     "pdf" -> DocKind.Pdf
-    "pptx", "key", "ppt" -> DocKind.Slides
-    "docx", "doc" -> DocKind.Doc
-    "xlsx", "xls", "csv" -> DocKind.Sheet
+    "pptx", "pptm", "ppsx", "key", "ppt" -> DocKind.Slides
+    "docx", "docm", "dotx", "doc" -> DocKind.Doc
+    "xlsx", "xlsm", "xls", "csv", "tsv" -> DocKind.Sheet
     "png", "jpg", "jpeg", "webp", "gif", "heic", "avif" -> DocKind.Image
     else -> DocKind.File
 }

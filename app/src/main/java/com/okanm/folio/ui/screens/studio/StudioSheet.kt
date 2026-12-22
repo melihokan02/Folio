@@ -105,7 +105,7 @@ private val Widgets = listOf(
     WidgetInfo(WidgetId.Sketch, "Hızlı Eskiz", "Sabitlenmiş çizim alanı", Lucide.PenLine) { it.slate },
     WidgetInfo(WidgetId.Tasks, "Öncelikli Görevler", "Bugünün kontrol listesi", Lucide.ListChecks) { it.sage },
     WidgetInfo(WidgetId.Habits, "Alışkanlık Takibi", "Haftalık işaretleme", Lucide.Flame) { it.rose },
-    WidgetInfo(WidgetId.Weather, "Hava Durumu", "Kampüs · saatlik", Lucide.CloudSun) { it.ochre },
+    WidgetInfo(WidgetId.Weather, "Hava Durumu", "Konumuna göre · canlı", Lucide.CloudSun) { it.ochre },
 )
 
 /** Şablon Stüdyosu — tam boy alt sayfa; sekmeler bölümlere kaydırır, kaydırdıkça etkin sekme değişir. */

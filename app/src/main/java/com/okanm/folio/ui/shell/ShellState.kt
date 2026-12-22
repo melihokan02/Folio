@@ -52,8 +52,8 @@ class ShellState(tab: Tab, profileOpen: Boolean, editingProfile: Boolean, showca
         quickAdd = preset
     }
 
-    fun notify(text: String) {
-        toast = ToastMessage(System.nanoTime(), text)
+    fun notify(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+        toast = ToastMessage(System.nanoTime(), text, action, onAction)
     }
 
     fun dismissToast() {

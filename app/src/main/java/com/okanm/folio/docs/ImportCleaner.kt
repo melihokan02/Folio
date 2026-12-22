@@ -20,9 +20,10 @@ import javax.inject.Singleton
 class ImportCleaner @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: FolioDatabase,
+    private val accounts: com.okanm.folio.data.account.AccountStore,
 ) {
     suspend fun clean(now: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
-        val root = File(context.filesDir, "imports")
+        val root = accounts.importsDir()
         val dirs = root.listFiles { f -> f.isDirectory } ?: return@withContext 0
         val used = db.notes().observeAll().first()
             .flatMap { n -> n.blocks.mapNotNull { it.src } }

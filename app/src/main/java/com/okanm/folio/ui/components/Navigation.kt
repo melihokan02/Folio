@@ -19,9 +19,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +65,21 @@ fun BottomNav(active: Tab, onChange: (Tab) -> Unit, modifier: Modifier = Modifie
             val on = tab == active
             val pill by animateColorAsState(if (on) c.accent.tint(12) else c.accent.tint(0), tween(300), label = "pill")
             val iconTint by animateColorAsState(if (on) c.accentInk else c.muted, tween(300), label = "icon")
+            // Seçilen sekmenin hapı ortadan iki yana açılır; simge yaylanarak oturur.
+            val pillW by androidx.compose.animation.core.animateDpAsState(
+                if (on) 44.dp else 18.dp,
+                androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 420f),
+                label = "pillW",
+            )
+            val bounce = remember { androidx.compose.animation.core.Animatable(1f) }
+            var seen by remember { androidx.compose.runtime.mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(on) {
+                if (on && seen) {
+                    bounce.snapTo(0.78f)
+                    bounce.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.38f, stiffness = 520f))
+                }
+                seen = true
+            }
             Column(
                 Modifier
                     .weight(1f)
@@ -72,11 +89,16 @@ fun BottomNav(active: Tab, onChange: (Tab) -> Unit, modifier: Modifier = Modifie
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
-                Box(
-                    Modifier.size(44.dp, 28.dp).clip(CircleShape).background(pill),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(tab.icon, size = 21.dp, strokeWidth = 1.75f, tint = iconTint)
+                Box(Modifier.size(44.dp, 28.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(pillW, 28.dp).clip(CircleShape).background(pill))
+                    Icon(
+                        tab.icon, size = 21.dp, strokeWidth = 1.75f, tint = iconTint,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = bounce.value
+                            scaleY = bounce.value
+                            rotationZ = (1f - bounce.value) * -40f
+                        },
+                    )
                 }
                 Text(
                     tab.label,

@@ -36,6 +36,20 @@ class MainActivity : ComponentActivity() {
             val s = settings ?: return@setContent
             val mode = s.theme ?: if (isSystemInDarkTheme()) ThemeMode.Dark else ThemeMode.Light
 
+            // Sistem açılış ekranı uygulamanın seçili temasıyla açılsın (Android 12+): seçim
+            // uygulamaya özel gece modu olarak bildirilir, böylece koyu/açık göz kırpması olmaz.
+            LaunchedEffect(s.theme) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    val ui = getSystemService(android.app.UiModeManager::class.java)
+                    val want = when (s.theme) {
+                        ThemeMode.Dark -> android.app.UiModeManager.MODE_NIGHT_YES
+                        ThemeMode.Light -> android.app.UiModeManager.MODE_NIGHT_NO
+                        null -> android.app.UiModeManager.MODE_NIGHT_AUTO
+                    }
+                    if (ui != null) runCatching { ui.setApplicationNightMode(want) }
+                }
+            }
+
             LaunchedEffect(mode) {
                 val style = if (mode == ThemeMode.Dark) {
                     SystemBarStyle.dark(Color.TRANSPARENT)

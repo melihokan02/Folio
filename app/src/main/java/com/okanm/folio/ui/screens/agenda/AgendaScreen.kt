@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,6 +45,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.togetherWith
+import com.okanm.folio.ui.components.rise
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -178,14 +181,18 @@ fun AgendaScreen(vm: AgendaViewModel = hiltViewModel()) {
                     ) {
                         HourLines()
                         val area = maxWidth - 80.dp
-                        layoutLanes(s.items).forEach { (it, lane, cols) ->
+                        layoutLanes(s.items).forEachIndexed { i, (it, lane, cols) ->
+                            // Gün değişince bloklar sırayla yerine oturur.
+                            androidx.compose.runtime.key(s.day, it.id) {
                             Block(
                                 it,
                                 Modifier
                                     .offset(x = Gutter + area * (lane / cols.toFloat()), y = yOf(it.start) + 1.5.dp)
+                                    .rise(i, distance = 14)
                                     .width(area / cols - 4.dp)
                                     .height(HourH * ((it.end - it.start) / 60f) - 3.dp),
                             ) { vm.detailId.value = it.id }
+                            }
                         }
                         if (s.day == s.today) NowLine()
                         val target = dragTask
@@ -216,6 +223,10 @@ fun AgendaScreen(vm: AgendaViewModel = hiltViewModel()) {
                 onSelect = { id -> vm.selectedTaskId.value = if (selectedId == id) null else id },
                 onClearSelection = { vm.selectedTaskId.value = null },
                 onAdd = { shell.openQuickAdd(QuickAddPreset(QuickAddMode.Task, s.day)) },
+                onDelete = { t ->
+                    vm.deleteTask(t)
+                    shell.notify("“${t.title}” silindi", "Geri al") { vm.restoreTask(t) }
+                },
                 onDragStart = { t, pos ->
                     dragTask = t
                     dragPos = pos
@@ -254,11 +265,19 @@ fun AgendaScreen(vm: AgendaViewModel = hiltViewModel()) {
 @Composable
 private fun Header(day: java.time.LocalDate, today: java.time.LocalDate, onToday: () -> Unit, onWeek: (Long) -> Unit) {
     val c = Folio.colors
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp).rise(0), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             Eyebrow(monthWeek(day))
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(dayName(day), style = Folio.type.title, color = c.ink)
+                androidx.compose.animation.AnimatedContent(
+                    day,
+                    transitionSpec = {
+                        val dir = if (targetState > initialState) 1 else -1
+                        (androidx.compose.animation.fadeIn(tween(220)) + androidx.compose.animation.slideInVertically(tween(320)) { dir * it / 2 }) togetherWith
+                            (androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.slideOutVertically(tween(220)) { -dir * it / 2 })
+                    },
+                    label = "dayName",
+                ) { d -> Text(dayName(d), style = Folio.type.title, color = c.ink) }
                 if (day == today) {
                     Text(
                         "Bugün",
@@ -298,13 +317,14 @@ private fun Header(day: java.time.LocalDate, today: java.time.LocalDate, onToday
 private fun WeekStrip(s: AgendaState, onSelect: (java.time.LocalDate) -> Unit) {
     val c = Folio.colors
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        s.week.forEach { d ->
+        s.week.forEachIndexed { wi, d ->
             val on = d == s.day
             val bg by animateColorAsState(if (on) c.ink else c.ink.copy(alpha = 0f), tween(200), label = "day")
             val kinds = s.byDay[d].orEmpty().map { it.kind }.distinct().take(3)
             Column(
                 Modifier
                     .weight(1f)
+                    .rise(wi, distance = 12)
                     .clip(RoundedCornerShape(16.dp))
                     .background(bg)
                     .semantics { selected = on }
@@ -497,6 +517,7 @@ private fun Drawer(
     onSelect: (String) -> Unit,
     onClearSelection: () -> Unit,
     onAdd: () -> Unit,
+    onDelete: (Task) -> Unit,
     onDragStart: (Task, Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
@@ -558,6 +579,7 @@ private fun Drawer(
                     val move by rememberUpdatedState(onDrag)
                     val end by rememberUpdatedState(onDragEnd)
                     loose.forEach { t ->
+                        key(t.id) {
                         var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
                         Box(
                             Modifier
@@ -574,7 +596,8 @@ private fun Drawer(
                                     )
                                 }
                                 .pressable({ onSelect(t.id) }, 0.97f),
-                        ) { LooseCard(t, selected = selectedId == t.id, dragging = draggingId == t.id) }
+                        ) { LooseCard(t, selected = selectedId == t.id, dragging = draggingId == t.id, onDelete = { onDelete(t) }) }
+                        }
                     }
                 }
             }
@@ -585,7 +608,7 @@ private fun Drawer(
 }
 
 @Composable
-private fun LooseCard(t: Task, selected: Boolean, dragging: Boolean) {
+private fun LooseCard(t: Task, selected: Boolean, dragging: Boolean, onDelete: (() -> Unit)? = null) {
     val c = Folio.colors
     val k = t.kind.colors()
     val shape = RoundedCornerShape(16.dp)
@@ -604,6 +627,17 @@ private fun LooseCard(t: Task, selected: Boolean, dragging: Boolean) {
             Spacer(Modifier.weight(1f))
             if (selected) Icon(Lucide.Check, size = 14.dp, strokeWidth = 3f, tint = c.accentInk)
             else Icon(Lucide.GripVertical, size = 14.dp, tint = c.muted)
+            if (onDelete != null) {
+                Box(
+                    Modifier
+                        .padding(start = 4.dp)
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = "${t.title} görevini sil" }
+                        .pressable(onDelete, 0.85f),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Lucide.Trash2, size = 13.dp, tint = c.muted) }
+            }
         }
         Text(
             t.title, Modifier.padding(top = 8.dp).height(36.dp), fontSize = 13.sp, lineHeight = 18.sp,

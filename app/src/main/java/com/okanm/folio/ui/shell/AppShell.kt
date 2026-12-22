@@ -2,7 +2,7 @@ package com.okanm.folio.ui.shell
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,9 +25,15 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -63,6 +69,11 @@ fun AppShell(profileVm: ProfileViewModel = hiltViewModel()) {
     val session by profileVm.session.collectAsStateWithLifecycle()
     val c = Folio.colors
 
+    // Soğuk açılışta logo sahnesi; içerik sahne solmaya başlayınca çizilir ki girişleri görünsün.
+    val reduceMotion = com.okanm.folio.ui.components.rememberReduceMotion()
+    var intro by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!IntroGate.played && !reduceMotion) }
+    var contentOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!intro) }
+
     CompositionLocalProvider(LocalShell provides shell) {
         Box(Modifier.fillMaxSize().background(c.bg)) {
             // Tabletlerde içerik prototipteki gibi 560dp'lik sütunda ortalanır.
@@ -72,21 +83,28 @@ fun AppShell(profileVm: ProfileViewModel = hiltViewModel()) {
                     .widthIn(max = 560.dp)
                     .fillMaxSize(),
             ) {
-                when (val s = session) {
+                if (contentOn) when (val s = session) {
                     Session.Loading -> Unit
-                    Session.SignedOut -> LoginScreen(
+                    is Session.SignedOut -> LoginScreen(
                         initial = null,
-                        onSave = {
-                            profileVm.save(it)
+                        accounts = if (s.completing) emptyList() else s.accounts,
+                        offerSamples = !s.completing,
+                        onPick = { profileVm.open(it) },
+                        onRemove = {
+                            profileVm.removeAccount(it.id)
+                            shell.notify("${firstName(it.profile?.name.orEmpty())} hesabı bu cihazdan kaldırıldı")
+                        },
+                        onSave = { p, samples ->
+                            profileVm.save(p, samples)
                             shell.tab = Tab.Today
-                            shell.notify("Hoş geldin, ${firstName(it.name)}!")
+                            if (s.completing) shell.notify("Hoş geldin, ${firstName(p.name)}!")
                         },
                     )
                     is Session.SignedIn -> if (shell.editingProfile) {
                         BackHandler { shell.editingProfile = false }
                         LoginScreen(
                             initial = s.profile,
-                            onSave = {
+                            onSave = { it, _ ->
                                 profileVm.save(it)
                                 shell.editingProfile = false
                                 shell.notify("Profil güncellendi")
@@ -98,7 +116,9 @@ fun AppShell(profileVm: ProfileViewModel = hiltViewModel()) {
                     }
                 }
                 ToastHost(shell.toast, shell::dismissToast)
+                AccountSwitchOverlay(profileVm.switching.collectAsStateWithLifecycle().value)
             }
+            if (intro) IntroScene(onReveal = { contentOn = true }, onDone = { intro = false })
         }
     }
 }
@@ -113,7 +133,21 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     val pendingTab by mainVm.pendingTab.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(pendingTab) {
         if (pendingTab == "focus") shell.tab = Tab.Focus
+        if (pendingTab == "agenda") shell.tab = Tab.Agenda
         mainVm.pendingTab.value = null
+    }
+
+    // Ajanda hatırlatıcıları için bildirim izni (Android 13+): oturum açıkken bir kez sorulur.
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     // Geri tuşu: önce Bugün sekmesine dön, oradan uygulamadan çık.
@@ -128,7 +162,22 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
     }
 
     // Sekmeler: yalnızca etkini çizilir ama kaydırma/taslak durumları SaveableStateHolder ile korunur.
-    Crossfade(shell.tab, animationSpec = tween(200), label = "tab") { tab ->
+    // Sekme geçişi: sağdaki sekmeye giderken içerik sağdan, soldakine giderken soldan hafifçe kayar.
+    androidx.compose.animation.AnimatedContent(
+        shell.tab,
+        transitionSpec = {
+            val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+            val ease = com.okanm.folio.ui.components.FolioEase.Out
+            (
+                fadeIn(tween(240, delayMillis = 60)) +
+                    androidx.compose.animation.slideInHorizontally(tween(420, easing = ease)) { dir * it / 9 }
+                ) togetherWith (
+                fadeOut(tween(140)) +
+                    androidx.compose.animation.slideOutHorizontally(tween(300, easing = ease)) { -dir * it / 14 }
+                )
+        },
+        label = "tab",
+    ) { tab ->
         tabs.SaveableStateProvider(tab.name) {
             when (tab) {
                 Tab.Today -> TodayScreen(session.profile)
@@ -221,4 +270,36 @@ private fun BoxScope.SignedInShell(shell: ShellState, profileVm: ProfileViewMode
             shell.showcase = true
         },
     )
+}
+
+/** Hesap değiştirilirken uygulama yeniden başlamadan önce görünen geçiş perdesi. */
+@Composable
+private fun BoxScope.AccountSwitchOverlay(name: String?) {
+    val c = Folio.colors
+    androidx.compose.animation.AnimatedVisibility(
+        name != null,
+        Modifier.matchParentSize(),
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(250)),
+        exit = androidx.compose.animation.fadeOut(),
+    ) {
+        Box(
+            Modifier.fillMaxSize().background(c.bg)
+                .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) {},
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "sw").animateFloat(
+                    0.92f, 1.04f,
+                    androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600), androidx.compose.animation.core.RepeatMode.Reverse),
+                    label = "p",
+                )
+                com.okanm.folio.ui.components.LogoMark(Modifier.scale(pulse), 64.dp)
+                androidx.compose.material3.Text(
+                    if (name.isNullOrBlank()) "Defterler hazırlanıyor…" else "${firstName(name)} için defterler açılıyor…",
+                    Modifier.padding(top = 20.dp),
+                    style = Folio.type.hand.copy(fontSize = 22.sp), color = c.muted,
+                )
+            }
+        }
+    }
 }

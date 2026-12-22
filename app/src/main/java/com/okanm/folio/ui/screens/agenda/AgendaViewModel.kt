@@ -146,6 +146,17 @@ class AgendaViewModel @Inject constructor(
         detailId.value = null
     }
 
+    /** Görevi tamamen siler; geri alma için silinen görevi döndürmeye gerek yok, [restore] onu geri yazar. */
+    fun deleteTask(task: Task) = viewModelScope.launch {
+        if (selectedTaskId.value == task.id) selectedTaskId.value = null
+        if (detailId.value == task.id) detailId.value = null
+        tasks.delete(task.id)
+    }
+
+    fun restoreTask(task: Task) = viewModelScope.launch { tasks.update(task) }
+
+    fun restoreEvent(event: com.okanm.folio.domain.model.AgendaEvent) = viewModelScope.launch { agenda.save(event) }
+
     fun deleteEvent(id: String) = viewModelScope.launch {
         agenda.delete(id)
         detailId.value = null

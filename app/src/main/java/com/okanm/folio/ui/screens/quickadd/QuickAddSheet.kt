@@ -399,17 +399,13 @@ private fun TaskForm(preset: QuickAddPreset, vm: QuickAddViewModel, onDone: (Str
 
 /* ---------- Eskiz ---------- */
 
-private val SketchColors = listOf(
-    InkColor.Ink to "Mürekkep", InkColor.Accent to "Mavi", InkColor.Rose to "Gül",
-    InkColor.Ochre to "Safran", InkColor.Sage to "Deniz yeşili",
-)
-
 @Composable
 private fun SketchForm(vm: QuickAddViewModel, onDone: () -> Unit) {
     val c = Folio.colors
     var title by rememberSaveable { mutableStateOf("Hızlı eskiz") }
     val paths = remember { mutableStateListOf<SketchPath>() }
     var color by rememberSaveable { mutableStateOf(InkColor.Accent) }
+    var width by rememberSaveable { mutableStateOf(com.okanm.folio.ui.components.SketchWidths[1].first) }
     val draft = Sketch("draft", title, java.time.Instant.EPOCH, 345f, 220f, paths.toList())
 
     FolioTextField(title, { title = it.take(40) }, placeholder = "Eskiz adı")
@@ -423,34 +419,14 @@ private fun SketchForm(vm: QuickAddViewModel, onDone: () -> Unit) {
             .paper(Paper.Dotted, c)
             .border(1.dp, c.line, RoundedCornerShape(18.dp)),
     ) {
-        SketchPad(draft, color, { paths += it }, label = "Eskiz alanı")
+        SketchPad(draft, color, { paths += it }, label = "Eskiz alanı", width = width)
         if (paths.isEmpty()) {
             Text("buraya çiz", Modifier.align(Alignment.Center), style = Folio.type.hand.copy(fontSize = 24.sp), color = c.muted)
         }
     }
     Row(Modifier.padding(top = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SketchColors.forEach { (ink, name) ->
-            val col = ink.resolve(c)
-            val on = color == ink
-            Box(
-                Modifier.size(32.dp).semantics {
-                    selected = on
-                    contentDescription = name
-                }.pressable({ color = ink }, 0.9f),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(20.dp).drawBehind {
-                        if (on) {
-                            drawCircle(col, size.minDimension / 2 + 4.dp.toPx())
-                            drawCircle(c.surface, size.minDimension / 2 + 2.dp.toPx())
-                        }
-                        drawCircle(col)
-                    },
-                )
-            }
-        }
-        Spacer(Modifier.weight(1f))
+        com.okanm.folio.ui.components.InkPalette(color, { color = it }, width, { width = it }, Modifier.weight(1f), swatch = 30.dp)
+        Spacer(Modifier.width(6.dp))
         FolioIconButton(Lucide.Undo2, "Geri al", { if (paths.isNotEmpty()) paths.removeAt(paths.lastIndex) }, size = 36.dp)
         Spacer(Modifier.width(4.dp))
         FolioIconButton(Lucide.Trash2, "Temizle", { paths.clear() }, size = 36.dp)

@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -114,9 +116,15 @@ fun BoxScope.FolioSheet(
 /* ---------- Bildirim balonu (toast) ---------- */
 
 @Immutable
-data class ToastMessage(val id: Long, val text: String)
+data class ToastMessage(
+    val id: Long,
+    val text: String,
+    /** Varsa hapın sağında düğme olarak görünür ("Geri al" gibi). */
+    val action: String? = null,
+    val onAction: (() -> Unit)? = null,
+)
 
-/** Ekranın üstünde 2.4 sn görünen koyu hap. */
+/** Ekranın üstünde 2.4 sn (eylemliyse 4.5 sn) görünen koyu hap. */
 @Composable
 fun BoxScope.ToastHost(message: ToastMessage?, onTimeout: () -> Unit) {
     val c = Folio.colors
@@ -124,7 +132,7 @@ fun BoxScope.ToastHost(message: ToastMessage?, onTimeout: () -> Unit) {
     if (message != null) shown = message
     LaunchedEffect(message?.id) {
         if (message != null) {
-            delay(2400)
+            delay(if (message.action != null) 5000 else 2400)
             onTimeout()
         }
     }
@@ -137,21 +145,44 @@ fun BoxScope.ToastHost(message: ToastMessage?, onTimeout: () -> Unit) {
         enter = fadeIn(tween(260)) + slideInVertically(tween(260, easing = ToastEase)) { -it / 2 },
         exit = fadeOut(tween(200)),
     ) {
-        Text(
-            shown?.text.orEmpty(),
+        androidx.compose.foundation.layout.Row(
             Modifier
                 .widthIn(max = 520.dp)
                 .floatShadow(CircleShape, c)
                 .clip(CircleShape)
                 .background(c.ink)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                // Hapın boş kısmına dokunmak alttaki düğmelere geçmesin.
+                .pointerInput(Unit) { detectTapGestures { } }
                 .semantics { liveRegion = LiveRegionMode.Polite },
-            color = c.bg,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = Folio.type.body.fontFamily,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                shown?.text.orEmpty(),
+                Modifier.weight(1f, fill = false).padding(start = 16.dp, end = if (shown?.action != null) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+                color = c.bg,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = Folio.type.body.fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val act = shown?.action
+            if (act != null) {
+                Text(
+                    act,
+                    Modifier
+                        .clip(CircleShape)
+                        .pressable({
+                            shown?.onAction?.invoke()
+                            onTimeout()
+                        })
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    color = if (c.isDark) c.accentInk else c.accent.copy(alpha = 1f).let { androidx.compose.ui.graphics.lerp(it, Color.White, 0.45f) },
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = Folio.type.body.fontFamily,
+                )
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.okanm.folio.ui.screens.today
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +53,8 @@ import com.okanm.folio.ui.components.Eyebrow
 import com.okanm.folio.ui.components.FolioCard
 import com.okanm.folio.ui.components.FolioIconButton
 import com.okanm.folio.ui.components.Hairline
+import com.okanm.folio.ui.components.InkPalette
+import com.okanm.folio.ui.components.SketchWidths
 import com.okanm.folio.ui.components.Ring
 import com.okanm.folio.ui.components.SketchPad
 import com.okanm.folio.ui.components.TaskItem
@@ -86,7 +91,7 @@ fun ProgressWidget(done: Int, total: Int, focusMins: Int, goal: Int, modifier: M
                 Ring(ratio, 104.dp, 5.dp)
                 Ring(if (goal > 0) focusMins / goal.toFloat() else 0f, 82.dp, 5.dp, color = c.sage) {
                     Text(
-                        "${(ratio * 100).toInt()}%",
+                        "${com.okanm.folio.ui.components.animatedInt((ratio * 100).toInt())}%",
                         fontFamily = FolioFonts.Mono, fontWeight = FontWeight.Medium,
                         fontSize = 19.sp, letterSpacing = (-0.04).em, color = c.ink,
                     )
@@ -215,8 +220,6 @@ fun CountdownWidget(event: AgendaEvent?, prep: Float, modifier: Modifier = Modif
 
 /* ---------- Hızlı eskiz ---------- */
 
-private val PadColors = listOf(InkColor.Accent to "Mavi", InkColor.Rose to "Gül", InkColor.Ink to "Mürekkep")
-
 @Composable
 fun SketchWidget(
     sketch: Sketch?,
@@ -230,10 +233,12 @@ fun SketchWidget(
 ) {
     val c = Folio.colors
     var color by rememberSaveable { mutableStateOf(InkColor.Accent) }
+    var width by rememberSaveable { mutableStateOf(SketchWidths[1].first) }
     FolioCard(modifier) {
         if (sketch == null) {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("henüz eskiz yok", style = Folio.type.hand, color = c.muted)
+                Icon(Lucide.PenLine, size = 26.dp, strokeWidth = 1.6f, tint = c.muted)
+                Text("henüz eskiz yok", Modifier.padding(top = 6.dp), style = Folio.type.hand, color = c.muted)
                 Text(
                     "Bir eskiz oluştur",
                     Modifier
@@ -248,70 +253,58 @@ fun SketchWidget(
             return@FolioCard
         }
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(c.ochre.tint(10))
-                    .border(1.dp, c.ochre.tint(20), RoundedCornerShape(10.dp)),
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(c.ochre.tint(12))
+                    .border(1.dp, c.ochre.tint(22), RoundedCornerShape(11.dp)),
                 contentAlignment = Alignment.Center,
             ) { Icon(Lucide.Pin, size = 15.dp, strokeWidth = 2f, tint = c.amberInk) }
-            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(
-                    sketch.title, fontFamily = FolioFonts.Serif, fontWeight = FontWeight.Medium, fontSize = 15.sp,
-                    lineHeight = 16.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    sketch.title, fontFamily = FolioFonts.Serif, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                    lineHeight = 18.sp, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                val strokes = sketch.paths.size
                 Text(
-                    "sabitlendi · ${hhmm(sketch.createdAt.atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute })}",
+                    "sabitlendi · ${hhmm(sketch.createdAt.atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute })}" +
+                        if (strokes > 0) " · $strokes çizgi" else "",
                     Modifier.padding(top = 2.dp), fontFamily = FolioFonts.Mono, fontSize = 10.sp, lineHeight = 12.sp, color = c.muted,
                 )
             }
-            PadColors.forEach { (ink, name) ->
-                val col = ink.resolve(c)
-                val on = color == ink
-                Box(
-                    Modifier
-                        .size(28.dp)
-                        .semantics {
-                            selected = on
-                            contentDescription = "$name kalem"
-                        }
-                        .pressable({ color = ink }, 0.9f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier.size(14.dp).drawBehind {
-                            if (on) {
-                                drawCircle(col, size.minDimension / 2 + 3.5.dp.toPx())
-                                drawCircle(c.surface, size.minDimension / 2 + 2.dp.toPx())
-                            }
-                            drawCircle(col)
-                        },
-                    )
-                }
-            }
-            FolioIconButton(Lucide.Undo2, "Geri al", { onUndo(sketch) }, size = 32.dp, ghost = true)
-            FolioIconButton(Lucide.Trash2, "Temizle", { onClear(sketch) }, size = 32.dp, ghost = true)
+            FolioIconButton(Lucide.Undo2, "Geri al", { onUndo(sketch) }, size = 34.dp, ghost = true, tint = c.muted)
+            FolioIconButton(Lucide.Trash2, "Temizle", { onClear(sketch) }, size = 34.dp, ghost = true, tint = c.muted)
         }
+        val shape = RoundedCornerShape(16.dp)
         Box(
             Modifier
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 10.dp)
                 .fillMaxWidth()
                 .aspectRatio(sketch.width / sketch.height)
-                .clip(RoundedCornerShape(14.dp))
-                .background(c.sunken.copy(alpha = 0.7f))
-                .paper(com.okanm.folio.domain.model.Paper.Dotted, c),
+                .clip(shape)
+                .background(c.canvas)
+                .paper(com.okanm.folio.domain.model.Paper.Dotted, c)
+                .border(1.dp, c.line, shape),
         ) {
-            SketchPad(sketch, color, { onAdd(sketch, it) })
-            Text(
-                "parmağınla çiz",
-                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp),
-                fontFamily = FolioFonts.Mono, fontSize = 10.sp, color = c.muted,
-            )
+            SketchPad(sketch, color, { onAdd(sketch, it) }, width = width)
+            androidx.compose.animation.AnimatedVisibility(
+                sketch.paths.isEmpty() && !sketch.builtin,
+                Modifier.align(Alignment.Center),
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+            ) {
+                Text("parmağınla çiz", style = Folio.type.hand.copy(fontSize = 22.sp), color = c.muted.copy(alpha = 0.7f))
+            }
         }
+        InkPalette(
+            color, { color = it }, width, { width = it },
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 10.dp),
+            swatch = 30.dp,
+        )
         Row(
             Modifier.fillMaxWidth().pressable(onOpenAll, 0.99f).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -405,94 +398,247 @@ private fun Modifier.dashedBorder(color: androidx.compose.ui.graphics.Color) = d
 
 private val WeekLetters = listOf("P", "S", "Ç", "P", "C", "C", "P")
 
+/**
+ * Haftalık alışkanlık takibi. Her alışkanlığın kendi serisi vardır:
+ * bugün işaretlendiyse alev dolu ve alışkanlığın renginde yanar, işaretlenmediyse
+ * seri "devam ettirilebilir" (çizgi alev), seri yoksa sönük görünür.
+ * Ada dokunmak düzenler; + yeni alışkanlık ekler.
+ */
 @Composable
 fun HabitsWidget(
     habits: List<com.okanm.folio.domain.model.Habit>,
     week: List<LocalDate>,
     today: LocalDate,
     checks: Map<String, Set<LocalDate>>,
+    streaks: Map<String, Int>,
+    best: Map<String, Int>,
     onToggle: (String, LocalDate) -> Unit,
+    onSave: (String?, String, InkColor) -> Unit,
+    onDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Folio.colors
-    val streak = checks.values.sumOf { it.size }
+    // null → kapalı; "" → yeni alışkanlık; aksi halde düzenlenen alışkanlığın kimliği.
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val doneToday = habits.count { checks[it.id]?.contains(today) == true }
     FolioCard(modifier) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Eyebrow("Alışkanlık", Modifier.weight(1f))
-                Icon(Lucide.Flame, size = 12.dp, tint = c.amberInk)
-                Text(" $streak", fontFamily = FolioFonts.Mono, fontSize = 11.sp, color = c.amberInk)
+                if (habits.isNotEmpty()) {
+                    Text("$doneToday/${habits.size}", fontFamily = FolioFonts.Mono, fontSize = 11.sp, color = c.muted)
+                }
+                FolioIconButton(Lucide.Plus, "Alışkanlık ekle", { editing = "" }, size = 28.dp, ghost = true, tint = c.muted)
             }
             if (habits.isEmpty()) {
-                Text("alışkanlık yok", Modifier.padding(top = 12.dp), style = Folio.type.hand, color = c.muted)
+                Text("alışkanlık yok", Modifier.padding(top = 8.dp), style = Folio.type.hand, color = c.muted)
+                Text(
+                    "Su içmek, kitap okumak… + ile ekle.",
+                    Modifier.padding(top = 2.dp), fontSize = 12.sp, lineHeight = 16.sp, fontFamily = FolioFonts.Sans, color = c.muted,
+                )
             }
             habits.forEach { h ->
                 val col = h.color.resolve(c)
-                Text(h.name, Modifier.padding(top = 10.dp), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.ink)
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val days = checks[h.id].orEmpty()
+                Row(
+                    Modifier.padding(top = 10.dp, end = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                        .pressable({ editing = h.id }, 0.98f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        h.name, Modifier.weight(1f), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold,
+                        fontFamily = FolioFonts.Sans, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    StreakBadge(streaks[h.id] ?: 0, today in days, col)
+                }
+                Row(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     week.forEachIndexed { i, d ->
-                        val on = checks[h.id]?.contains(d) == true
-                        val bg by animateColorAsState(if (on) col else c.sunken, tween(150), label = "habit")
-                        Box(
-                            Modifier
-                                .size(16.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(bg)
-                                .then(if (d == today) Modifier.border(1.dp, c.line, RoundedCornerShape(5.dp)) else Modifier)
-                                .semantics {
-                                    selected = on
-                                    contentDescription = "${h.name} · ${WeekLetters[i]}"
-                                }
-                                .pressable({ onToggle(h.id, d) }, 0.85f),
-                        )
+                        HabitDay(
+                            on = d in days, color = col, isToday = d == today, future = d.isAfter(today),
+                            label = "${h.name} · ${WeekLetters[i]}",
+                        ) { onToggle(h.id, d) }
                     }
                 }
             }
         }
     }
+    editing?.let { id ->
+        val h = habits.firstOrNull { it.id == id }
+        HabitDialog(
+            initial = h,
+            best = h?.let { best[it.id] } ?: 0,
+            onSave = { name, color -> onSave(h?.id, name, color) },
+            onDelete = h?.let { { onDelete(it.id) } },
+            onDismiss = { editing = null },
+        )
+    }
 }
 
-/* ---------- Hava durumu (şimdilik örnek veri) ---------- */
-
 @Composable
-fun WeatherWidget(modifier: Modifier = Modifier) {
+private fun StreakBadge(streak: Int, doneToday: Boolean, color: androidx.compose.ui.graphics.Color) {
     val c = Folio.colors
-    val hours = listOf(
-        Triple("12", Lucide.Sun, 19), Triple("15", Lucide.CloudSun, 18),
-        Triple("18", Lucide.Cloud, 15), Triple("21", Lucide.CloudRain, 12),
+    val alive = streak > 0
+    val tint by animateColorAsState(
+        when {
+            doneToday -> color
+            alive -> color.copy(alpha = 0.75f)
+            else -> c.muted.copy(alpha = 0.45f)
+        },
+        tween(300), label = "flame",
     )
-    FolioCard(modifier) {
-        Column(Modifier.padding(16.dp).fillMaxHeight()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Hava", Modifier.weight(1f))
-                Text("Kampüs", style = Folio.type.mono, color = c.muted)
-            }
-            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Lucide.CloudSun, size = 36.dp, strokeWidth = 1.6f, tint = c.ochre)
-                Text(
-                    "18°", Modifier.padding(start = 8.dp), fontFamily = FolioFonts.Serif, fontSize = 36.sp,
-                    lineHeight = 36.sp, letterSpacing = (-0.02).em, color = c.ink,
-                )
-            }
-            Text("Parçalı bulutlu · akşam yağmur", fontSize = 12.sp, fontFamily = FolioFonts.Sans, color = c.muted)
-            Spacer(Modifier.weight(1f).height(12.dp))
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                hours.forEach { (t, icon, v) -> HourCell(t, icon, v, Modifier.weight(1f)) }
-            }
+    // Seri 3 günü geçince alev hafifçe titrer.
+    val flicker = if (doneToday && streak >= 3) {
+        rememberInfiniteTransition(label = "flicker")
+            .animateFloat(1f, 1.14f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "f").value
+    } else 1f
+    val pop by androidx.compose.animation.core.animateFloatAsState(
+        if (doneToday) 1f else 0.86f,
+        androidx.compose.animation.core.spring(0.35f, 500f), label = "pop",
+    )
+    Row(
+        Modifier.semantics(mergeDescendants = true) {
+            contentDescription = if (alive) "$streak günlük seri" else "Seri yok"
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Lucide.Flame, Modifier.scale(pop * flicker), size = 13.dp,
+            strokeWidth = if (doneToday) 1.4f else 1.9f, tint = tint, filled = doneToday,
+        )
+        androidx.compose.animation.AnimatedContent(
+            streak,
+            transitionSpec = {
+                val up = targetState > initialState
+                (androidx.compose.animation.slideInVertically { if (up) it else -it } + androidx.compose.animation.fadeIn()) togetherWith
+                    (androidx.compose.animation.slideOutVertically { if (up) -it else it } + androidx.compose.animation.fadeOut())
+            },
+            label = "streak",
+        ) { n ->
+            Text(
+                "$n", Modifier.padding(start = 2.dp), fontFamily = FolioFonts.Mono, fontSize = 11.sp,
+                fontWeight = if (doneToday) FontWeight.SemiBold else FontWeight.Normal, color = tint,
+            )
         }
     }
 }
 
 @Composable
-private fun HourCell(t: String, icon: LucideIcon, v: Int, modifier: Modifier) {
+private fun HabitDay(
+    on: Boolean,
+    color: androidx.compose.ui.graphics.Color,
+    isToday: Boolean,
+    future: Boolean,
+    label: String,
+    onClick: () -> Unit,
+) {
     val c = Folio.colors
-    Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(c.sunken).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    val bg by animateColorAsState(if (on) color else c.sunken, tween(160), label = "habit")
+    val k by androidx.compose.animation.core.animateFloatAsState(
+        if (on) 1f else 0.9f, androidx.compose.animation.core.spring(0.4f, 600f), label = "day",
+    )
+    Box(
+        Modifier
+            .size(16.dp)
+            .scale(k)
+            .alpha(if (future) 0.4f else 1f)
+            .clip(RoundedCornerShape(5.dp))
+            .background(bg)
+            .then(if (isToday && !on) Modifier.border(1.5.dp, color.copy(alpha = 0.6f), RoundedCornerShape(5.dp)) else Modifier)
+            .semantics {
+                selected = on
+                contentDescription = label
+            }
+            .pressable(onClick, 0.85f, enabled = !future),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(t, fontFamily = FolioFonts.Mono, fontSize = 9.sp, color = c.muted)
-        Icon(icon, size = 14.dp, tint = c.muted)
-        Text("$v°", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.ink)
+        androidx.compose.animation.AnimatedVisibility(
+            on,
+            enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+        ) { Icon(Lucide.Check, size = 10.dp, strokeWidth = 3.2f, tint = c.onAccent) }
     }
+}
+
+/** Alışkanlık ekleme/düzenleme penceresi. */
+@Composable
+private fun HabitDialog(
+    initial: com.okanm.folio.domain.model.Habit?,
+    best: Int,
+    onSave: (String, InkColor) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    val c = Folio.colors
+    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
+    var color by rememberSaveable { mutableStateOf(initial?.color ?: InkColor.Accent) }
+    var armed by remember { mutableStateOf(false) }
+    val ok = name.isNotBlank()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        title = {
+            Text(
+                if (initial == null) "Yeni alışkanlık" else "Alışkanlığı düzenle",
+                fontFamily = FolioFonts.Serif, fontSize = 20.sp, color = c.ink,
+            )
+        },
+        text = {
+            Column {
+                com.okanm.folio.ui.components.FolioTextField(name, { name = it.take(24) }, placeholder = "Su · 2L, Kitap, Koşu…")
+                Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.okanm.folio.ui.components.SketchInks.forEach { (ink, label) ->
+                        val col = ink.resolve(c)
+                        val on = ink == color
+                        Box(
+                            Modifier
+                                .size(30.dp)
+                                .semantics {
+                                    selected = on
+                                    contentDescription = label
+                                }
+                                .pressable({ color = ink }, 0.85f)
+                                .drawBehind {
+                                    val r = size.minDimension / 2 - 3.dp.toPx()
+                                    if (on) {
+                                        drawCircle(col, r + 3.dp.toPx())
+                                        drawCircle(c.surface, r + 1.5.dp.toPx())
+                                    }
+                                    drawCircle(col, r)
+                                },
+                        )
+                    }
+                }
+                if (initial != null) {
+                    Text(
+                        "En uzun seri: $best gün",
+                        Modifier.padding(top = 14.dp), fontFamily = FolioFonts.Mono, fontSize = 12.sp, color = c.muted,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                {
+                    onSave(name, color)
+                    onDismiss()
+                },
+                enabled = ok,
+            ) { Text("Kaydet", color = if (ok) c.accentInk else c.muted, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    androidx.compose.material3.TextButton({
+                        if (armed) {
+                            onDelete()
+                            onDismiss()
+                        } else {
+                            armed = true
+                        }
+                    }) { Text(if (armed) "Emin misin?" else "Sil", color = c.roseInk, fontWeight = FontWeight.SemiBold) }
+                }
+                androidx.compose.material3.TextButton(onDismiss) { Text("Vazgeç", color = c.muted) }
+            }
+        },
+    )
 }

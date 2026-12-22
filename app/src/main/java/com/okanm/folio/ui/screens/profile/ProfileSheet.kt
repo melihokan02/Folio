@@ -111,6 +111,14 @@ fun BoxScope.ProfileSheet(
                     ActionRow(Lucide.RotateCcw, "Örnek verileri geri yükle", "Uygulamayı keşfetmek için", onRestoreSamples)
                 }
                 Hairline()
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                ActionRow(Lucide.Bell, "Bildirimler", "Kategori ve önceliğe göre ses, titreşim", onClick = {
+                    ctx.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                    )
+                })
+                Hairline()
                 ActionRow(Lucide.Component, "Bileşen vitrini", "Tasarım sistemi · geliştirici", onShowcase)
             }
         }

@@ -108,7 +108,7 @@ class LogicTest {
         val doc = ImportedDoc("d", "Lab_Olcum.xlsx", "xlsx", DocKind.Sheet, 1, sheets = listOf(DocSheet("S1", listOf(listOf("1")))))
         val r = docToNote(doc)
         assertEquals("Lab Olcum", r.title) // alt çizgi boşluğa döner, uzantı atılır
-        assertEquals(listOf(BlockType.H2, BlockType.Table), r.blocks.map { it.type })
+        assertEquals(listOf(BlockType.Table), r.blocks.map { it.type }) // tek sayfada ayrıca sayfa başlığı eklenmez
     }
 
     @Test
@@ -150,5 +150,57 @@ class LogicTest {
         val hour = 60 * 60 * 1000L
         val dirs = listOf("/i/used" to 0L, "/i/old" to 0L, "/i/fresh" to now - hour / 2)
         assertEquals(listOf("/i/old"), ImportCleaner.unusedDirs(dirs, setOf("/i/used"), now))
+    }
+
+    /* ---------- Alışkanlık serileri ---------- */
+
+    private val d0 = java.time.LocalDate.of(2026, 12, 22)
+    private fun days(vararg back: Long) = back.map { d0.minusDays(it) }.toSet()
+
+    @Test
+    fun seri_herAliskanlikKendiGunlerindenSayilir() {
+        // Su: bugün + dün + önceki gün; Kitap: yalnızca bugün.
+        assertEquals(3, com.okanm.folio.domain.habitStreak(days(0, 1, 2), d0))
+        assertEquals(1, com.okanm.folio.domain.habitStreak(days(0), d0))
+    }
+
+    @Test
+    fun seri_bugunBossaDundenDevamEder_boslukKirar() {
+        assertEquals(2, com.okanm.folio.domain.habitStreak(days(1, 2, 4), d0))
+        assertEquals(0, com.okanm.folio.domain.habitStreak(days(2, 3), d0))
+    }
+
+    @Test
+    fun seri_enUzunSeri() {
+        assertEquals(3, com.okanm.folio.domain.bestStreak(days(0, 5, 6, 7, 9)))
+        assertEquals(0, com.okanm.folio.domain.bestStreak(emptySet()))
+    }
+
+    /* ---------- Odak döngüsü ---------- */
+
+    @Test
+    fun dongu_dorduncuTurdanSonraUzunMola() {
+        assertEquals(com.okanm.folio.focus.FocusMode.Short to 1, com.okanm.folio.focus.breakAfter(0))
+        assertEquals(com.okanm.folio.focus.FocusMode.Short to 3, com.okanm.folio.focus.breakAfter(2))
+        assertEquals(com.okanm.folio.focus.FocusMode.Long to 0, com.okanm.folio.focus.breakAfter(3))
+    }
+
+    @Test
+    fun yarimOturum_birDakikadanKisaysaKaydedilmez() {
+        assertEquals(null, com.okanm.folio.focus.partialMinutes(59))
+        assertEquals(1, com.okanm.folio.focus.partialMinutes(60))
+        assertEquals(13, com.okanm.folio.focus.partialMinutes(12 * 60 + 40))
+    }
+
+    @Test
+    fun zamanlayici_ozelSureVeGecenSure() {
+        val t = com.okanm.folio.focus.TimerState(
+            mode = com.okanm.folio.focus.FocusMode.Custom, customMins = 70,
+            totalSec = 70 * 60, pausedLeftSec = 50 * 60,
+        )
+        assertEquals(70, t.minsOf(com.okanm.folio.focus.FocusMode.Custom))
+        assertEquals(25, t.minsOf(com.okanm.folio.focus.FocusMode.Focus))
+        assertEquals(20 * 60, t.elapsedSec())
+        assertTrue(!t.idle)
     }
 }

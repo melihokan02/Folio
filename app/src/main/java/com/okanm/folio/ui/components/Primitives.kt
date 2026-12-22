@@ -153,7 +153,13 @@ fun Ring(
     track: Color = Folio.colors.line,
     content: @Composable () -> Unit = {},
 ) {
-    val v by animateFloatAsState(value.coerceIn(0.001f, 1f), tween(700), label = "ring")
+    // İlk görünüşte sıfırdan dolar, sonra değer değiştikçe yumuşakça ilerler.
+    val reduce = rememberReduceMotion()
+    val anim = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (reduce) value.coerceIn(0.001f, 1f) else 0.001f) }
+    androidx.compose.runtime.LaunchedEffect(value) {
+        anim.animateTo(value.coerceIn(0.001f, 1f), tween(1100, delayMillis = if (anim.value <= 0.001f) 250 else 0, easing = FolioEase.Out))
+    }
+    val v = anim.value
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val sw = stroke.toPx()
@@ -164,6 +170,17 @@ fun Ring(
         }
         content()
     }
+}
+
+/** Sayının 0'dan (ya da önceki değerinden) hedefe sayarak gelmesi. */
+@Composable
+fun animatedInt(target: Int, durationMs: Int = 1100): Int {
+    val reduce = rememberReduceMotion()
+    val a = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (reduce) target.toFloat() else 0f) }
+    androidx.compose.runtime.LaunchedEffect(target) {
+        a.animateTo(target.toFloat(), tween(durationMs, delayMillis = if (a.value == 0f) 250 else 0, easing = FolioEase.Out))
+    }
+    return a.value.toInt()
 }
 
 /* ---------- Anahtar ---------- */
@@ -384,5 +401,11 @@ fun Hairline(modifier: Modifier = Modifier) {
 /** Döndürülmüş el yazısı satırı (prototipteki `-rotate-1 font-hand`). */
 @Composable
 fun HandNote(text: String, modifier: Modifier = Modifier, color: Color = Folio.colors.accentInk) {
-    Text(text, modifier.graphicsLayer { rotationZ = -1f }, style = Folio.type.hand, color = color)
+    // El yazısı notlar ilk göründüklerinde (ve metin değiştiğinde) soldan sağa yazılır.
+    val reduce = rememberReduceMotion()
+    val write = remember(text) { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(text) {
+        if (write.value < 1f) write.animateTo(1f, tween((300 + text.length * 18).coerceAtMost(900), easing = FolioEase.InOut))
+    }
+    Text(text, modifier.graphicsLayer { rotationZ = -1f }.revealX(write.value), style = Folio.type.hand, color = color)
 }

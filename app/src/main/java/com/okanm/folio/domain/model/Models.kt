@@ -99,8 +99,9 @@ data class Stroke(
     val points: List<Float>,
 )
 
+/** Eskiz izi: SVG path metni, mürekkep rengi ve kalem kalınlığı (görüntü alanı birimiyle). */
 @Serializable
-data class SketchPath(val d: String, val color: InkColor)
+data class SketchPath(val d: String, val color: InkColor, val w: Float = 2.5f)
 
 /** Hızlı eskiz. [builtin] true ise hazır P–V diyagramı çizilir. */
 data class Sketch(

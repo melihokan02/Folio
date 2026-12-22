@@ -2,6 +2,7 @@ package com.okanm.folio.di
 
 import android.content.Context
 import androidx.room.Room
+import com.okanm.folio.data.account.AccountStore
 import com.okanm.folio.data.local.FolioDatabase
 import dagger.Module
 import dagger.Provides
@@ -24,8 +25,8 @@ annotation class AppScope
 object DataModule {
     @Provides
     @Singleton
-    fun database(@ApplicationContext context: Context): FolioDatabase =
-        Room.databaseBuilder(context, FolioDatabase::class.java, "folio.db").build()
+    fun database(@ApplicationContext context: Context, accounts: AccountStore): FolioDatabase =
+        Room.databaseBuilder(context, FolioDatabase::class.java, accounts.dbName()).build()
 
     @Provides
     @Singleton

@@ -163,12 +163,22 @@ fun BoxScope.AgendaDetailSheet(shell: ShellState, vm: AgendaViewModel = hiltView
                     Icon(Lucide.Undo2, size = 15.dp, tint = c.muted)
                     Text("  Plandan çıkar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = FolioFonts.Sans, color = c.muted)
                 }
+                OutlineButton(
+                    "Görevi sil",
+                    {
+                        vm.deleteTask(task)
+                        shell.notify("“${task.title}” silindi", "Geri al") { vm.restoreTask(task) }
+                    },
+                    Modifier.padding(top = 4.dp).fillMaxWidth(),
+                    icon = Lucide.Trash2, danger = true,
+                )
             } else if (d.event != null) {
                 OutlineButton(
                     "Etkinliği sil",
                     {
+                        val ev = d.event
                         vm.deleteEvent(d.id)
-                        shell.notify("Etkinlik silindi")
+                        shell.notify("Etkinlik silindi", "Geri al") { vm.restoreEvent(ev) }
                     },
                     Modifier.padding(top = 12.dp).fillMaxWidth(),
                     icon = Lucide.Trash2, danger = true,
